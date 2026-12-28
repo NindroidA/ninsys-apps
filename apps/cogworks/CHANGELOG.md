@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.6] - 2026-12-27
+
+### Security
+
+- Takes `@ninsys/ui` 1.0.3 (react-router-dom ^7.18.8) and es-toolkit 1.53.1 (used by the charts), which fix 3 high advisories. The lockfile also picks up fixed cross-spawn and semver versions, which are build tools only.
+
 ## [1.4.5] - 2026-11-16
 
 ### Security
