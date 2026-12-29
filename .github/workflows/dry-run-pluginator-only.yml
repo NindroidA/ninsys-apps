@@ -1,0 +1,182 @@
+name: Dry run pluginator-only (temporary, deploys nothing)
+
+on:
+  push:
+    branches: [claude/deploy-check-dry-run-2]
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  GH_ACTOR: ${{ github.actor }}
+  COGWORKS_URL: https://cogworks.nindroidsystems.com
+  COGWORKS_PAGES: / /docs/privacy
+  PLUGINATOR_URL: https://pluginator.nindroidsystems.com
+  PLUGINATOR_PAGES: / /docs/cli
+
+jobs:
+  # ============================================
+  # Detect which apps changed
+  # ============================================
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      cogworks: ${{ steps.compare.outputs.cogworks }}
+      pluginator: ${{ steps.compare.outputs.pluginator }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare with what is live
+        id: compare
+        run: |
+          echo "cogworks=false" >> "$GITHUB_OUTPUT"
+          echo "pluginator=true" >> "$GITHUB_OUTPUT"
+
+  # ============================================
+  # Build Cogworks
+  # ============================================
+  build-cogworks:
+    name: Build Cogworks
+    needs: [changes]
+    if: needs.changes.outputs.cogworks != 'false' || github.event.inputs.force_all == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/cogworks-webapp
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v5
+        env:
+          BOT_CLIENT_ID: ${{ vars.VITE_BOT_CLIENT_ID }}
+        with:
+          context: .
+          file: apps/cogworks/Dockerfile
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_BOT_CLIENT_ID=${{ vars.VITE_BOT_CLIENT_ID }}
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$COGWORKS_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: echo "would push $TAGS"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+
+  # ============================================
+  # Build Pluginator
+  # ============================================
+  build-pluginator:
+    name: Build Pluginator
+    needs: [changes]
+    if: needs.changes.outputs.pluginator != 'false' || github.event.inputs.force_all == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/pluginator-webapp
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/pluginator/Dockerfile
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$PLUGINATOR_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: echo "would push $TAGS"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+
+  # ============================================
+  # Deploy to Homelab
+  # ============================================
+  deploy:
+    name: Deploy to Homelab
+    needs: [changes, build-cogworks, build-pluginator]
+    if: always() && (needs.build-cogworks.result == 'success' || needs.build-pluginator.result == 'success') && !failure()
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_OWNER: ${{ github.repository_owner }}
+      DEPLOY_COGWORKS: ${{ needs.build-cogworks.result == 'success' }}
+      DEPLOY_PLUGINATOR: ${{ needs.build-pluginator.result == 'success' }}
+    steps:
+      - run: echo "would deploy cogworks=$DEPLOY_COGWORKS pluginator=$DEPLOY_PLUGINATOR"
+
+  # ============================================
+  # Check the live sites, also when nothing was deployed,
+  # so a site that is still broken keeps the run red
+  # ============================================
+  verify:
+    name: Check Live Sites
+    needs: [changes, build-cogworks, build-pluginator, deploy]
+    if: always() && needs.changes.result == 'success' && needs.deploy.result != 'failure'
+    runs-on: ubuntu-latest
+    env:
+      # The commit to expect, or empty for a site this run didn't deploy
+      COGWORKS_COMMIT: ${{ needs.deploy.result == 'success' && needs.build-cogworks.result == 'success' && github.sha || '' }}
+      PLUGINATOR_COMMIT: ${{ needs.deploy.result == 'success' && needs.build-pluginator.result == 'success' && github.sha || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cogworks
+        run: scripts/deploy/check-site.sh "$COGWORKS_URL" "$COGWORKS_COMMIT" "$COGWORKS_PAGES"
+
+      - name: Check Pluginator
+        if: always()
+        run: scripts/deploy/check-site.sh "$PLUGINATOR_URL" "$PLUGINATOR_COMMIT" "$PLUGINATOR_PAGES"
