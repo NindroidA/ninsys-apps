@@ -3,9 +3,9 @@ import { ConfigSection } from "@/components/forms/ConfigSection";
 import { SaveBar } from "@/components/forms/SaveBar";
 import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
 import { useApplicationConfig, useUpdateApplicationConfig } from "@/hooks/useApplications";
-import { deepEqual } from "@/lib/utils";
+import { useSavedForm } from "@/hooks/useSavedForm";
 import type { ApplicationConfig } from "@/types/applications";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 interface ApplicationConfigTabProps {
 	guildId: string;
@@ -23,32 +23,28 @@ export function ApplicationConfigTab({ guildId }: ApplicationConfigTabProps) {
 	const { data: config, isLoading } = useApplicationConfig(guildId);
 	const updateConfig = useUpdateApplicationConfig(guildId);
 
-	const [form, setForm] = useState<ConfigFormState>(DEFAULT_STATE);
-	const [original, setOriginal] = useState<ConfigFormState>(DEFAULT_STATE);
-
-	useEffect(() => {
-		if (config) {
-			const state: ConfigFormState = {
-				channelId: config.channelId,
-				categoryId: config.categoryId,
-				archiveForumId: config.archiveForumId,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
+	const loaded = useMemo<ConfigFormState | null>(
+		() =>
+			config
+				? {
+						channelId: config.channelId,
+						categoryId: config.categoryId,
+						archiveForumId: config.archiveForumId,
+					}
+				: null,
+		[config],
+	);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 
 	const handleSave = useCallback(() => {
 		updateConfig.mutate(form, {
-			onSuccess: () => setOriginal(form),
+			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, updateConfig, markSaved]);
 
 	if (isLoading) return <SkeletonConfigTab />;
 
@@ -94,7 +90,7 @@ export function ApplicationConfigTab({ guildId }: ApplicationConfigTabProps) {
 				isDirty={isDirty}
 				isLoading={updateConfig.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</div>
 	);

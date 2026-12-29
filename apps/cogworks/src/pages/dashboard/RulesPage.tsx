@@ -30,7 +30,7 @@ export function RulesPage() {
 						channelId: config.channelId,
 						roleId: config.roleId,
 						emoji: config.emoji,
-						customText: config.customText,
+						customMessage: config.customMessage,
 					}
 				: null,
 		[config],
@@ -51,9 +51,13 @@ export function RulesPage() {
 
 	const handleDelete = useCallback(() => {
 		deleteConfig.mutate(undefined, {
-			onSuccess: () => setShowDeleteConfirm(false),
+			onSuccess: () => {
+				setShowDeleteConfirm(false);
+				// Edits to the removed settings go too
+				discard();
+			},
 		});
-	}, [deleteConfig]);
+	}, [deleteConfig, discard]);
 
 	const handleSetup = useCallback(() => {
 		setupRules.mutate(undefined, {

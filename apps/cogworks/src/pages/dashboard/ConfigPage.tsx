@@ -7,14 +7,15 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
 	DEFAULT_BAN_REASON,
 	DEFAULT_WARNING_MESSAGE,
+	useBaitChannelConfig,
 	useUpdateBaitChannelConfig,
 } from "@/hooks/useBaitChannel";
 import { useConfig, useUpdateConfig } from "@/hooks/useConfig";
 import { useCurrentGuild } from "@/hooks/useCurrentGuild";
 import { useOverview } from "@/hooks/useOverview";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { useUpdateRulesConfig } from "@/hooks/useRules";
-import { deepEqual } from "@/lib/utils";
+import { useRulesConfig, useUpdateRulesConfig } from "@/hooks/useRules";
+import { useSavedForm } from "@/hooks/useSavedForm";
 import { toast } from "@/stores/toastStore";
 import { Button } from "@ninsys/ui/components";
 import { FadeIn } from "@ninsys/ui/components/animations";
@@ -29,13 +30,18 @@ import {
 	Ticket,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 interface ConfigFormState {
 	enableGlobalStaffRole: boolean;
 	globalStaffRole: string | null;
 }
+
+const DEFAULT_STATE: ConfigFormState = {
+	enableGlobalStaffRole: false,
+	globalStaffRole: null,
+};
 
 interface SystemInfo {
 	name: string;
@@ -95,6 +101,8 @@ export function ConfigPage() {
 	const { guildId } = useCurrentGuild();
 	const { data: config, isLoading } = useConfig(guildId);
 	const { data: overview } = useOverview(guildId);
+	const { data: bait } = useBaitChannelConfig(guildId);
+	const { data: rules } = useRulesConfig(guildId);
 	const updateConfig = useUpdateConfig(guildId);
 	const updateBaitConfig = useUpdateBaitChannelConfig(guildId);
 	const updateRulesConfig = useUpdateRulesConfig(guildId);
@@ -105,45 +113,48 @@ export function ConfigPage() {
 
 	const handleResetAll = useCallback(async () => {
 		setIsResetting(true);
-		try {
-			await Promise.allSettled([
-				// The bot can't store an empty message; "reset" means its default text.
+		const resets: Promise<unknown>[] = [];
+		// null: not set up in this server, so there's nothing to reset
+		if (bait !== null) {
+			// The bot can't store an empty message; "reset" means its default text.
+			resets.push(
 				updateBaitConfig.mutateAsync({
 					banReason: DEFAULT_BAN_REASON,
 					warningMessage: DEFAULT_WARNING_MESSAGE,
 				}),
-				updateRulesConfig.mutateAsync({ customText: null }),
-			]);
+			);
+		}
+		if (!rules) {
+			toast.error("The rules text wasn't reset, because its settings didn't load");
+		} else if (rules.channelId && rules.roleId) {
+			// The API needs the channel and the role with every change
+			const { channelId, roleId } = rules;
+			resets.push(updateRulesConfig.mutateAsync({ channelId, roleId, customMessage: null }));
+		}
+		// A failed reset shows its own error
+		const results = await Promise.allSettled(resets);
+		if (rules && results.every((r) => r.status === "fulfilled")) {
 			toast.success("All custom messages reset to defaults");
-		} catch {
-			toast.error("Some resets may have failed");
-		} finally {
-			setIsResetting(false);
-			setShowResetAll(false);
 		}
-	}, [updateBaitConfig, updateRulesConfig]);
+		setIsResetting(false);
+		setShowResetAll(false);
+	}, [updateBaitConfig, updateRulesConfig, bait, rules]);
 
-	const [form, setForm] = useState<ConfigFormState>({
-		enableGlobalStaffRole: false,
-		globalStaffRole: null,
-	});
-	const [original, setOriginal] = useState<ConfigFormState>({
-		enableGlobalStaffRole: false,
-		globalStaffRole: null,
-	});
-
-	useEffect(() => {
-		if (config) {
-			const state: ConfigFormState = {
-				enableGlobalStaffRole: config.enableGlobalStaffRole,
-				globalStaffRole: config.globalStaffRole,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
+	const loaded = useMemo<ConfigFormState | null>(
+		() =>
+			config
+				? {
+						enableGlobalStaffRole: config.enableGlobalStaffRole,
+						globalStaffRole: config.globalStaffRole,
+					}
+				: null,
+		[config],
+	);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 
 	const handleSave = useCallback(() => {
 		updateConfig.mutate(
@@ -151,13 +162,9 @@ export function ConfigPage() {
 				enableGlobalStaffRole: form.enableGlobalStaffRole,
 				globalStaffRole: form.enableGlobalStaffRole ? form.globalStaffRole : null,
 			},
-			{ onSuccess: () => setOriginal(form) },
+			{ onSuccess: () => markSaved(form) },
 		);
-	}, [form, updateConfig]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, updateConfig, markSaved]);
 
 	if (isLoading) {
 		return (
@@ -289,7 +296,7 @@ export function ConfigPage() {
 				isDirty={isDirty}
 				isLoading={updateConfig.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</FadeIn>
 	);

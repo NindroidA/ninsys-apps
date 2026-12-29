@@ -3,14 +3,21 @@ import { RolePicker } from "@/components/discord/RolePicker";
 import { ConfigSection } from "@/components/forms/ConfigSection";
 import { SaveBar } from "@/components/forms/SaveBar";
 import { useBaitChannelWhitelist, useUpdateBaitChannelWhitelist } from "@/hooks/useBaitChannel";
-import { deepEqual } from "@/lib/utils";
+import { useSavedForm } from "@/hooks/useSavedForm";
 import { Button, Input } from "@ninsys/ui/components";
 import { Plus, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 
 interface BaitWhitelistTabProps {
 	guildId: string;
 }
+
+interface WhitelistFormState {
+	roleIds: string[];
+	userIds: string[];
+}
+
+const DEFAULT_STATE: WhitelistFormState = { roleIds: [], userIds: [] };
 
 export function BaitWhitelistTab({ guildId }: BaitWhitelistTabProps) {
 	const {
@@ -23,53 +30,44 @@ export function BaitWhitelistTab({ guildId }: BaitWhitelistTabProps) {
 	} = useBaitChannelWhitelist(guildId);
 	const updateWhitelist = useUpdateBaitChannelWhitelist(guildId);
 
-	const [roleIds, setRoleIds] = useState<string[]>([]);
-	const [userIds, setUserIds] = useState<string[]>([]);
-	const [originalRoleIds, setOriginalRoleIds] = useState<string[]>([]);
-	const [originalUserIds, setOriginalUserIds] = useState<string[]>([]);
+	const loaded = useMemo<WhitelistFormState | null>(
+		() =>
+			whitelist
+				? { roleIds: whitelist.whitelistedRoles, userIds: whitelist.whitelistedUsers }
+				: null,
+		[whitelist],
+	);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
+	const { roleIds, userIds } = form;
 	const [newUserId, setNewUserId] = useState("");
 
 	const userInputId = useId();
 
-	useEffect(() => {
-		if (whitelist) {
-			setRoleIds([...whitelist.whitelistedRoles]);
-			setUserIds([...whitelist.whitelistedUsers]);
-			setOriginalRoleIds([...whitelist.whitelistedRoles]);
-			setOriginalUserIds([...whitelist.whitelistedUsers]);
-		}
-	}, [whitelist]);
-
-	const isDirty = !deepEqual(roleIds, originalRoleIds) || !deepEqual(userIds, originalUserIds);
-
 	const handleSave = useCallback(() => {
 		updateWhitelist.mutate(
-			{ whitelistedRoles: roleIds, whitelistedUsers: userIds },
-			{
-				onSuccess: () => {
-					setOriginalRoleIds(roleIds);
-					setOriginalUserIds(userIds);
-				},
-			},
+			{ whitelistedRoles: form.roleIds, whitelistedUsers: form.userIds },
+			{ onSuccess: () => markSaved(form) },
 		);
-	}, [roleIds, userIds, updateWhitelist]);
-
-	const handleDiscard = useCallback(() => {
-		setRoleIds(originalRoleIds);
-		setUserIds(originalUserIds);
-	}, [originalRoleIds, originalUserIds]);
+	}, [form, updateWhitelist, markSaved]);
 
 	const handleAddUser = useCallback(() => {
 		const id = newUserId.trim();
 		if (!id || userIds.includes(id)) return;
 		if (!/^\d{17,20}$/.test(id)) return;
-		setUserIds((prev) => [...prev, id]);
+		setForm((prev) => ({ ...prev, userIds: [...prev.userIds, id] }));
 		setNewUserId("");
-	}, [newUserId, userIds]);
+	}, [newUserId, userIds, setForm]);
 
-	const handleRemoveUser = useCallback((id: string) => {
-		setUserIds((prev) => prev.filter((u) => u !== id));
-	}, []);
+	const handleRemoveUser = useCallback(
+		(id: string) => {
+			setForm((prev) => ({ ...prev, userIds: prev.userIds.filter((u) => u !== id) }));
+		},
+		[setForm],
+	);
 
 	if (isLoading) {
 		return (
@@ -109,13 +107,8 @@ export function BaitWhitelistTab({ guildId }: BaitWhitelistTabProps) {
 					guildId={guildId}
 					value={roleIds}
 					onChange={(value) => {
-						if (Array.isArray(value)) {
-							setRoleIds(value);
-						} else if (value) {
-							setRoleIds([value]);
-						} else {
-							setRoleIds([]);
-						}
+						const next = Array.isArray(value) ? value : value ? [value] : [];
+						setForm((prev) => ({ ...prev, roleIds: next }));
 					}}
 					label="Exempt Roles"
 					placeholder="Select roles..."
@@ -182,7 +175,7 @@ export function BaitWhitelistTab({ guildId }: BaitWhitelistTabProps) {
 				isDirty={isDirty}
 				isLoading={updateWhitelist.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</div>
 	);

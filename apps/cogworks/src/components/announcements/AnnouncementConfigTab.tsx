@@ -4,8 +4,8 @@ import { ConfigSection } from "@/components/forms/ConfigSection";
 import { SaveBar } from "@/components/forms/SaveBar";
 import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
 import { useAnnouncementConfig, useUpdateAnnouncementConfig } from "@/hooks/useAnnouncements";
-import { deepEqual } from "@/lib/utils";
-import { useCallback, useEffect, useState } from "react";
+import { useSavedForm } from "@/hooks/useSavedForm";
+import { useCallback, useMemo } from "react";
 
 interface AnnouncementConfigTabProps {
 	guildId: string;
@@ -25,31 +25,27 @@ export function AnnouncementConfigTab({ guildId }: AnnouncementConfigTabProps) {
 	const { data: config, isLoading } = useAnnouncementConfig(guildId);
 	const updateConfig = useUpdateAnnouncementConfig(guildId);
 
-	const [form, setForm] = useState<ConfigFormState>(DEFAULT_STATE);
-	const [original, setOriginal] = useState<ConfigFormState>(DEFAULT_STATE);
-
-	useEffect(() => {
-		if (config) {
-			const state: ConfigFormState = {
-				defaultRoleId: config.defaultRoleId,
-				defaultChannelId: config.defaultChannelId,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
+	const loaded = useMemo<ConfigFormState | null>(
+		() =>
+			config
+				? {
+						defaultRoleId: config.defaultRoleId,
+						defaultChannelId: config.defaultChannelId,
+					}
+				: null,
+		[config],
+	);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 
 	const handleSave = useCallback(() => {
 		updateConfig.mutate(form, {
-			onSuccess: () => setOriginal(form),
+			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, updateConfig, markSaved]);
 
 	if (isLoading) return <SkeletonConfigTab sections={1} />;
 
@@ -89,7 +85,7 @@ export function AnnouncementConfigTab({ guildId }: AnnouncementConfigTabProps) {
 				isDirty={isDirty}
 				isLoading={updateConfig.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</div>
 	);
