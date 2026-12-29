@@ -1,13 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>NindroidA/renovate-config"],
-  "packageRules": [
-    {
-      "description": "CI never runs the deploy workflow, so a person merges updates to it",
-      "matchFileNames": [".github/workflows/deploy.yml"],
-      "matchManagers": ["github-actions"],
-      "groupName": "deploy workflow",
-      "automerge": false
-    }
-  ]
+  "extends": ["github>NindroidA/renovate-config"]
 }
