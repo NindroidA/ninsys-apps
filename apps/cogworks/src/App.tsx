@@ -355,7 +355,7 @@ export default function App() {
 							<Route path="routing" element={moduleRoute("routing", <RoutingPage />)} />
 							<Route path="app-workflow" element={<ApplicationWorkflowPage />} />
 							<Route path="permissions" element={<PermissionsPage />} />
-							<Route path="*" element={<Navigate to="." replace />} />
+							<Route path="*" element={<Navigate to=".." replace />} />
 						</Route>
 					</Route>
 

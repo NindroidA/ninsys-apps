@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.7] - 2026-12-28
+
+### Fixed
+
+- **Dashboard**: a mistyped address inside a server (like `/dashboard/<server>/ticket`) opens that server's Overview instead of an empty page.
+
 ## [1.4.6] - 2026-12-27
 
 ### Security
