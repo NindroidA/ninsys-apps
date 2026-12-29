@@ -1,5 +1,11 @@
 # @ninsys/ui
 
+## 1.0.3
+
+### Patch Changes
+
+- Security: bump react-router-dom to ^7.18.8 (fixes 2 high advisories in react-router)
+
 ## 1.0.2
 
 ### Patch Changes
