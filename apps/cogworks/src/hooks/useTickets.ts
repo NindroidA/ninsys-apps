@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut, throwOnApiError, unwrapArray } from "@/lib/api";
+import { type ConfigWithArchive, withArchiveForum } from "@/lib/utils";
 import { toast } from "@/stores/toastStore";
 import type { PaginatedResponse } from "@/types/api";
 import type {
@@ -16,12 +17,11 @@ export function useTicketConfig(guildId: string) {
 	return useQuery({
 		queryKey: ["tickets", "config", guildId],
 		queryFn: async () => {
-			const result = await apiGet<{
-				config: TicketConfig;
-				archivedConfig: unknown;
-			}>(`/guilds/${guildId}/tickets/config`);
+			const result = await apiGet<ConfigWithArchive<TicketConfig>>(
+				`/guilds/${guildId}/tickets/config`,
+			);
 			if (!result.success || !result.data) return null;
-			return result.data.config ?? null;
+			return withArchiveForum(result.data);
 		},
 		staleTime: 1000 * 60 * 5,
 		enabled: !!guildId,

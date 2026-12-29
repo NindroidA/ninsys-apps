@@ -5,9 +5,8 @@ import { StatusToggle } from "@/components/forms/StatusToggle";
 import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
 import { useSavedForm } from "@/hooks/useSavedForm";
 import { useTicketConfig, useUpdateTicketConfig } from "@/hooks/useTickets";
+import { changedFields } from "@/lib/utils";
 import type { TicketConfig } from "@/types/tickets";
-import { Card } from "@ninsys/ui/components";
-import { Timer } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
 interface TicketConfigTabProps {
@@ -42,22 +41,33 @@ const toForm = (config: TicketConfig): ConfigFormState => ({
 	pingStaffOnBanAppeal: config.pingStaffOnBanAppeal,
 });
 
+/** What the switch does, readable before it's on. */
+function autoCloseDescription(config: TicketConfig) {
+	const id = config.autoCloseStatus ?? "resolved";
+	const status = config.workflowStatuses?.find((s) => s.id === id)?.label ?? id;
+	const days = config.autoCloseDays ?? 7;
+	const hours = config.autoCloseWarningHours ?? 24;
+	return `Closes a ticket in the "${status}" status after ${days} ${
+		days === 1 ? "day" : "days"
+	} without activity, with a warning ${hours} ${hours === 1 ? "hour" : "hours"} before`;
+}
+
 export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 	const { data: config, isLoading } = useTicketConfig(guildId);
 	const updateConfig = useUpdateTicketConfig(guildId);
 
 	const loaded = useMemo(() => config && toForm(config), [config]);
-	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+	const { form, saved, setForm, isDirty, markSaved, discard } = useSavedForm(
 		guildId,
 		loaded,
 		DEFAULT_STATE,
 	);
 
 	const handleSave = useCallback(() => {
-		updateConfig.mutate(form, {
+		updateConfig.mutate(changedFields(form, saved), {
 			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig, markSaved]);
+	}, [form, saved, updateConfig, markSaved]);
 
 	if (isLoading) return <SkeletonConfigTab />;
 
@@ -87,16 +97,22 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 					clearable
 					disabled={updateConfig.isPending}
 				/>
-				<ChannelPicker
-					guildId={guildId}
-					value={form.archiveForumId}
-					onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
-					filter="forum"
-					label="Archive Forum"
-					placeholder="Select archive forum"
-					clearable
-					disabled={updateConfig.isPending}
-				/>
+				<div>
+					<ChannelPicker
+						guildId={guildId}
+						value={form.archiveForumId}
+						onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
+						filter="forum"
+						label="Archive Forum"
+						placeholder="Select archive forum"
+						clearable
+						disabled={updateConfig.isPending}
+					/>
+					<p className="text-xs text-muted-foreground mt-1.5">
+						Closed tickets are saved here. Tickets can't be closed without it. Members who already
+						have an archive post keep using that one.
+					</p>
+				</div>
 			</ConfigSection>
 
 			<ConfigSection
@@ -179,25 +195,9 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 										updateConfig.mutate({ autoCloseEnabled });
 									}}
 									label="Auto-Close"
-									description="Automatically close inactive tickets"
+									description={autoCloseDescription(config)}
 									disabled={updateConfig.isPending}
 								/>
-
-								{config.autoCloseEnabled && (
-									<Card className="p-3 flex items-start gap-2">
-										<Timer className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-										<div className="text-sm">
-											<span className="font-medium">Auto-close:</span>{" "}
-											<span className="text-muted-foreground">
-												{config.autoCloseDays ?? 7} day
-												{(config.autoCloseDays ?? 7) !== 1 ? "s" : ""} inactivity
-												{config.autoCloseStatus && ` in "${config.autoCloseStatus}" status`}
-												{config.autoCloseWarningHours &&
-													` (${config.autoCloseWarningHours}h warning)`}
-											</span>
-										</div>
-									</Card>
-								)}
 							</div>
 						</div>
 					)}

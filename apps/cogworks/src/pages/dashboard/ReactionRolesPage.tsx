@@ -155,7 +155,7 @@ export function ReactionRolesPage() {
 					if (!open) setRebuildTarget(null);
 				}}
 				title="Rebuild Menu"
-				description="This will re-post the reaction role message in the selected channel. Continue?"
+				description="This updates the menu's message in Discord with its current name and options, and adds missing reactions. Reactions of removed options stay until you remove them in Discord. Continue?"
 				confirmLabel="Rebuild"
 				onConfirm={handleRebuild}
 				isLoading={rebuildMenu.isPending}

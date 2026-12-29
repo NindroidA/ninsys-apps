@@ -1,20 +1,9 @@
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { ConfigSection } from "@/components/forms/ConfigSection";
-import { StatusToggle } from "@/components/forms/StatusToggle";
-import { useApplicationConfig, useUpdateApplicationConfig } from "@/hooks/useApplications";
-import { useCurrentGuild } from "@/hooks/useCurrentGuild";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { Badge, Card } from "@ninsys/ui/components";
 import { FadeIn } from "@ninsys/ui/components/animations";
 import { Archive, ArrowRight, CheckCircle, FileText, Info, XCircle } from "lucide-react";
-
-function TabFallback() {
-	return (
-		<div className="py-8 flex items-center justify-center">
-			<div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-		</div>
-	);
-}
 
 const WORKFLOW_STATUSES = [
 	{
@@ -52,32 +41,13 @@ const WORKFLOW_STATUSES = [
 ];
 
 export function ApplicationWorkflowPage() {
-	const { guildId } = useCurrentGuild();
 	usePageTitle("Application Workflow");
-
-	const { data: config, isLoading } = useApplicationConfig(guildId);
-	const updateConfig = useUpdateApplicationConfig(guildId);
-
-	if (isLoading) return <TabFallback />;
 
 	return (
 		<FadeIn className="max-w-4xl">
-			<PageHeader
-				title="Application Workflow"
-				description="Configure the application review pipeline"
-			/>
+			<PageHeader title="Application Workflow" description="How applications move through review" />
 
 			<div className="space-y-6">
-				{config && (
-					<StatusToggle
-						enabled={config.enabled}
-						onChange={(enabled) => updateConfig.mutate({ enabled })}
-						label="Application System"
-						description="Enable or disable the application system"
-						disabled={updateConfig.isPending}
-					/>
-				)}
-
 				{/* Workflow Status Pipeline */}
 				<ConfigSection
 					title="Workflow Statuses"
