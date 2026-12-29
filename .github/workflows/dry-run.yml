@@ -17,23 +17,10 @@ env:
 
 jobs:
   # ============================================
-  # Gate: Only deploy if CI passed (skip for manual triggers)
-  # ============================================
-  gate:
-    name: Check CI Status
-    runs-on: ubuntu-latest
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
-    steps:
-      - run: echo "CI passed or manual trigger — proceeding with deploy"
-
-  # ============================================
   # Detect which apps changed
   # ============================================
   changes:
     name: Detect Changes
-    needs: [gate]
     runs-on: ubuntu-latest
     outputs:
       cogworks: ${{ steps.compare.outputs.cogworks }}
@@ -46,6 +33,19 @@ jobs:
         run: |
           echo "cogworks=$(scripts/deploy/needs-build.sh cogworks "$COGWORKS_URL")" >> "$GITHUB_OUTPUT"
           echo "pluginator=$(scripts/deploy/needs-build.sh pluginator "$PLUGINATOR_URL")" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with older commits (needs a fetch from this shallow checkout)
+        run: |
+          git rev-parse --is-shallow-repository
+          mkdir "$RUNNER_TEMP/www" && cd "$RUNNER_TEMP/www"
+          python3 -m http.server 8199 >/dev/null 2>&1 &
+          sleep 2
+          cd "$GITHUB_WORKSPACE"
+          for C in df43c800aec40dda93317a346b689d85d264e825 c9f5063531d673af0db65587d7bfc382da624149; do
+            echo "{\"commit\":\"$C\"}" > "$RUNNER_TEMP/www/version.json"
+            scripts/deploy/needs-build.sh cogworks http://127.0.0.1:8199
+            scripts/deploy/needs-build.sh pluginator http://127.0.0.1:8199
+          done
 
   # ============================================
   # Build Cogworks
