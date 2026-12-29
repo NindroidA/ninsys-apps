@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.4
+
+### Patch Changes
+
+- Security: es-toolkit 1.53.1 (used by the charts) fixes a high advisory
+- Updated dependencies
+  - @ninsys/ui@1.0.3
+
 ## 1.3.3
 
 ### Patch Changes
