@@ -124,7 +124,7 @@ interface HeatCellProps {
 
 function HeatCell({ hour, messages, max }: HeatCellProps) {
 	const intensity = max > 0 ? messages / max : 0;
-	const bg = intensity === 0 ? "hsl(var(--muted))" : colorForIntensity(intensity);
+	const bg = intensity === 0 ? "var(--color-muted)" : colorForIntensity(intensity);
 	const label = `${formatHour(hour)} · ${messages.toLocaleString()} messages`;
 
 	return (

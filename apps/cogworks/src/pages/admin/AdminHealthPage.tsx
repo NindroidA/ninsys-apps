@@ -116,8 +116,8 @@ export function AdminHealthPage() {
 	);
 
 	const tooltipStyle = {
-		backgroundColor: "hsl(var(--card))",
-		border: "1px solid hsl(var(--border))",
+		backgroundColor: "var(--color-popover)",
+		border: "1px solid var(--color-border)",
 		borderRadius: "8px",
 		fontSize: "12px",
 	};

@@ -1,6 +1,6 @@
 import { cn } from "@ninsys/ui/lib";
 import type { ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const GAP = 4;
 const MARGIN = 8;
@@ -17,6 +17,19 @@ interface PopoverProps {
 }
 
 /**
+ * Move the panel to a spot in the window. It moves by the distance that is left,
+ * so `top` and `left` end up as page coordinates in the top layer (the panel
+ * scrolls with the page), and it also works in browsers without a top layer.
+ */
+function moveTo(panel: HTMLElement, top: number, left: number) {
+	const now = panel.getBoundingClientRect();
+	const y = top - now.top;
+	const x = left - now.left;
+	if (Math.abs(y) > 0.1) panel.style.top = `${Number.parseFloat(panel.style.top || "0") + y}px`;
+	if (Math.abs(x) > 0.1) panel.style.left = `${Number.parseFloat(panel.style.left || "0") + x}px`;
+}
+
+/**
  * Panel for dropdowns, menus and pickers. Render it while it is open.
  *
  * It uses the browser's top layer, because cards have a backdrop filter: each
@@ -26,19 +39,35 @@ interface PopoverProps {
  */
 export function Popover({
 	anchorRef,
-	side = "bottom",
+	side: preferredSide = "bottom",
 	align = "stretch",
 	className,
 	children,
 }: PopoverProps) {
 	const panelRef = useRef<HTMLDivElement>(null);
+	const [isShown, setIsShown] = useState(false);
+
+	// Show the panel before its content mounts: an autoFocus inside a hidden panel
+	// does nothing. It starts at the top of the window, so that focus can't scroll
+	// the page.
+	useLayoutEffect(() => {
+		const panel = panelRef.current;
+		if (!panel) return;
+		panel.showPopover?.();
+		moveTo(panel, 0, 0);
+		setIsShown(true);
+		return () => panel.hidePopover?.();
+	}, []);
 
 	useLayoutEffect(() => {
 		const panel = panelRef.current;
-		const anchor = anchorRef.current;
-		if (!panel || !anchor) return;
+		if (!panel || !isShown) return;
+		let side = preferredSide;
+		let frame = 0;
 
 		const place = () => {
+			const anchor = anchorRef.current;
+			if (!anchor) return;
 			const a = anchor.getBoundingClientRect();
 			const { clientWidth, clientHeight } = document.documentElement;
 			if (align === "stretch") panel.style.width = `${a.width}px`;
@@ -48,51 +77,43 @@ export function Popover({
 			const below = a.bottom + GAP;
 			const fitsAbove = above >= MARGIN;
 			const fitsBelow = below + height <= clientHeight - MARGIN;
-			let top = side === "top" ? above : below;
-			if (side === "top" && !fitsAbove && fitsBelow) top = below;
-			if (side === "bottom" && !fitsBelow && fitsAbove) top = above;
-			if (!fitsAbove && !fitsBelow) top = Math.max(MARGIN, clientHeight - MARGIN - height);
+			// Change sides only when it has to, or the panel jumps while you scroll
+			if (side === "top" && !fitsAbove && fitsBelow) side = "bottom";
+			else if (side === "bottom" && !fitsBelow && fitsAbove) side = "top";
 
+			let top = side === "top" ? above : below;
+			if (!fitsAbove && !fitsBelow) top = Math.max(MARGIN, clientHeight - MARGIN - height);
 			let left = a.left;
 			if (align === "end") left = a.right - width;
 			if (align === "center") left = a.left + (a.width - width) / 2;
 			left = Math.max(MARGIN, Math.min(left, clientWidth - width - MARGIN));
 
-			// Page coordinates, so the panel scrolls along with its anchor
-			panel.style.top = `${top + window.scrollY}px`;
-			panel.style.left = `${left + window.scrollX}px`;
+			// Anywhere but below the anchor, a list that gets shorter while you type
+			// would pull its own search box down, so the panel keeps its height
+			panel.style.minHeight = top === below ? "" : `${height}px`;
+			moveTo(panel, top, left);
 		};
 
-		const onScroll = (e: Event) => {
-			if (!panel.contains(e.target as Node)) place();
+		// Every frame while it is open: rows and banners above the anchor can move
+		// it without any scroll or resize event
+		const follow = () => {
+			place();
+			frame = requestAnimationFrame(follow);
 		};
-
-		panel.showPopover?.();
-		place();
-
-		const observer = new ResizeObserver(place);
-		observer.observe(panel);
-		observer.observe(anchor);
-		window.addEventListener("resize", place);
-		document.addEventListener("scroll", onScroll, true);
-		return () => {
-			observer.disconnect();
-			window.removeEventListener("resize", place);
-			document.removeEventListener("scroll", onScroll, true);
-			panel.hidePopover?.();
-		};
-	}, [anchorRef, side, align]);
+		follow();
+		return () => cancelAnimationFrame(frame);
+	}, [anchorRef, preferredSide, align, isShown]);
 
 	return (
 		<div
 			ref={panelRef}
 			popover="manual"
 			className={cn(
-				"absolute inset-auto z-50 rounded-lg border border-border bg-popover text-foreground shadow-lg overflow-hidden",
+				"absolute top-0 left-0 right-auto bottom-auto z-50 rounded-lg border border-border bg-popover text-foreground shadow-lg overflow-hidden",
 				className,
 			)}
 		>
-			{children}
+			{isShown && children}
 		</div>
 	);
 }

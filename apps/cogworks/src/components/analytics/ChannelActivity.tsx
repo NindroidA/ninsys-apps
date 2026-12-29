@@ -118,24 +118,24 @@ export function ChannelActivity({ channels, isLoading, limit = 10 }: ChannelActi
 							<XAxis
 								type="number"
 								className="text-xs"
-								tick={{ fill: "hsl(var(--muted-foreground))" }}
-								axisLine={{ stroke: "hsl(var(--border))" }}
-								tickLine={{ stroke: "hsl(var(--border))" }}
+								tick={{ fill: "var(--color-muted-foreground)" }}
+								axisLine={{ stroke: "var(--color-border)" }}
+								tickLine={{ stroke: "var(--color-border)" }}
 								allowDecimals={false}
 							/>
 							<YAxis
 								type="category"
 								dataKey="channelName"
 								className="text-xs"
-								tick={{ fill: "hsl(var(--muted-foreground))" }}
-								axisLine={{ stroke: "hsl(var(--border))" }}
-								tickLine={{ stroke: "hsl(var(--border))" }}
+								tick={{ fill: "var(--color-muted-foreground)" }}
+								axisLine={{ stroke: "var(--color-border)" }}
+								tickLine={{ stroke: "var(--color-border)" }}
 								width={110}
 							/>
 							<Tooltip
 								contentStyle={{
-									backgroundColor: "hsl(var(--card))",
-									border: "1px solid hsl(var(--border))",
+									backgroundColor: "var(--color-popover)",
+									border: "1px solid var(--color-border)",
 									borderRadius: "0.5rem",
 									fontSize: "0.875rem",
 								}}
