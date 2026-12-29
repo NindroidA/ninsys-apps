@@ -1,3 +1,4 @@
+import { Popover } from "@/components/ui/Popover";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useCurrentGuild } from "@/hooks/useCurrentGuild";
 import { useGuilds } from "@/hooks/useGuilds";
@@ -46,7 +47,7 @@ export function GuildSelector() {
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full right-0 mt-1 w-64 rounded-lg border border-border bg-card shadow-lg z-50 overflow-hidden">
+				<Popover anchorRef={containerRef} align="end" className="w-64">
 					<div className="max-h-64 overflow-y-auto py-1">
 						{guilds.map((guild) => {
 							const icon = getGuildIconUrl(guild.id, guild.icon, 32);
@@ -86,7 +87,7 @@ export function GuildSelector() {
 							);
 						})}
 					</div>
-				</div>
+				</Popover>
 			)}
 		</div>
 	);

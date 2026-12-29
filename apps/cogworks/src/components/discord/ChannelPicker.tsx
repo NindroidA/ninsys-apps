@@ -1,3 +1,4 @@
+import { Popover } from "@/components/ui/Popover";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useChannels } from "@/hooks/useDiscord";
 import { CHANNEL_TYPE_ICONS } from "@/lib/constants";
@@ -59,6 +60,11 @@ export function ChannelPicker({
 
 	// Group by parent category
 	const grouped = useMemo(() => {
+		// Categories are the choices here, not the headings
+		if (filter === "category") {
+			return filteredChannels.length > 0 ? [{ category: null, channels: filteredChannels }] : [];
+		}
+
 		const categories = channels.filter((ch) => ch.type === 4);
 		const groups: {
 			category: string | null;
@@ -74,7 +80,7 @@ export function ChannelPicker({
 		}
 
 		return groups;
-	}, [channels, filteredChannels]);
+	}, [channels, filteredChannels, filter]);
 
 	const selected = channels.find((ch) => ch.id === value);
 
@@ -130,7 +136,7 @@ export function ChannelPicker({
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full left-0 right-0 mt-1 rounded-lg border border-border bg-card shadow-lg z-50 overflow-hidden">
+				<Popover anchorRef={containerRef}>
 					<div className="p-2 border-b border-border">
 						<input
 							type="text"
@@ -177,7 +183,7 @@ export function ChannelPicker({
 							))
 						)}
 					</div>
-				</div>
+				</Popover>
 			)}
 
 			{error && <p className="text-xs text-destructive mt-1">{error}</p>}

@@ -1,3 +1,4 @@
+import { Popover } from "@/components/ui/Popover";
 import { useAuth } from "@/hooks/useAuth";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useDeletePermission, useUpsertPermission } from "@/hooks/usePermissions";
@@ -73,7 +74,7 @@ export function PermissionCellActions({ guildId, permission, levels }: Permissio
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 rounded-lg border border-border bg-card shadow-lg z-40 overflow-hidden">
+				<Popover anchorRef={containerRef} align="center" className="w-64">
 					<div className="px-3 py-2 border-b border-border">
 						<p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
 							Change level
@@ -117,7 +118,7 @@ export function PermissionCellActions({ guildId, permission, levels }: Permissio
 							Remove permission
 						</button>
 					</div>
-				</div>
+				</Popover>
 			)}
 		</div>
 	);

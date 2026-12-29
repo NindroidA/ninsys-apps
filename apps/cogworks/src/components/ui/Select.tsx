@@ -2,6 +2,7 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 import { cn } from "@ninsys/ui/lib";
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { Popover } from "./Popover";
 
 export interface SelectOption {
 	value: string;
@@ -101,11 +102,7 @@ export function Select({
 	);
 
 	return (
-		<div
-			ref={containerRef}
-			className={cn("relative", className)}
-			style={isOpen ? { zIndex: 9999, isolation: "isolate" } : undefined}
-		>
+		<div ref={containerRef} className={cn("relative", className)}>
 			{label && (
 				<label htmlFor={id} className="text-sm font-medium mb-1.5 block">
 					{label}
@@ -154,7 +151,7 @@ export function Select({
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full left-0 right-0 mt-1 rounded-lg border border-border bg-background shadow-lg overflow-hidden">
+				<Popover anchorRef={containerRef}>
 					<div
 						ref={listRef}
 						id={`${id}-listbox`}
@@ -189,7 +186,7 @@ export function Select({
 							</button>
 						))}
 					</div>
-				</div>
+				</Popover>
 			)}
 		</div>
 	);

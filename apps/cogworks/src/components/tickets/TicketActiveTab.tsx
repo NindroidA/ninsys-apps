@@ -86,7 +86,7 @@ function TicketDetailPanel({
 				animate={{ x: 0 }}
 				exit={{ x: "100%" }}
 				transition={{ type: "spring", damping: 25, stiffness: 300 }}
-				className="fixed top-0 right-0 bottom-0 w-full max-w-md border-l border-border bg-card shadow-xl z-50 overflow-y-auto outline-none"
+				className="fixed top-0 right-0 bottom-0 w-full max-w-md border-l border-border bg-popover shadow-xl z-50 overflow-y-auto outline-none"
 			>
 				<div className="p-6">
 					<div className="flex items-center justify-between mb-6">

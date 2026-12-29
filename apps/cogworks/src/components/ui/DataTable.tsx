@@ -1,9 +1,11 @@
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { Button } from "@ninsys/ui/components";
 import { cn } from "@ninsys/ui/lib";
 import { ChevronLeft, ChevronRight, MoreVertical, Search } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Skeleton } from "./LoadingSkeleton";
+import { Popover } from "./Popover";
 
 export interface Column<T> {
 	key: string;
@@ -45,6 +47,53 @@ interface DataTableProps<T> {
 	getRowKey: (row: T) => string;
 }
 
+function RowMenu({ actions }: { actions: RowAction[] }) {
+	const [isOpen, setIsOpen] = useState(false);
+	const containerRef = useRef<HTMLDivElement>(null);
+
+	const handleClose = useCallback(() => setIsOpen(false), []);
+	useClickOutside(containerRef, handleClose, isOpen);
+
+	return (
+		<div ref={containerRef} className="inline-block">
+			<button
+				type="button"
+				onClick={() => setIsOpen(!isOpen)}
+				className="p-1 rounded hover:bg-muted transition-colors"
+				aria-label="Row actions"
+			>
+				<MoreVertical className="h-4 w-4" />
+			</button>
+			{isOpen && (
+				<Popover anchorRef={containerRef} align="end" className="w-40 py-1">
+					{actions.map((action) => {
+						const Icon = action.icon;
+						return (
+							<button
+								key={action.label}
+								type="button"
+								disabled={action.disabled}
+								onClick={() => {
+									action.onClick();
+									handleClose();
+								}}
+								className={cn(
+									"flex items-center gap-2 w-full px-3 py-1.5 text-sm hover:bg-muted transition-colors text-left",
+									action.variant === "destructive" && "text-destructive",
+									action.disabled && "opacity-50 cursor-not-allowed",
+								)}
+							>
+								{Icon && <Icon className="h-4 w-4" />}
+								{action.label}
+							</button>
+						);
+					})}
+				</Popover>
+			)}
+		</div>
+	);
+}
+
 export function DataTable<T>({
 	data,
 	columns,
@@ -58,22 +107,6 @@ export function DataTable<T>({
 	rowActions,
 	getRowKey,
 }: DataTableProps<T>) {
-	const [openMenu, setOpenMenu] = useState<string | null>(null);
-	const menuRef = useRef<HTMLTableCellElement>(null);
-
-	const closeMenu = useCallback(() => setOpenMenu(null), []);
-
-	useEffect(() => {
-		if (!openMenu) return;
-		function onClickOutside(e: MouseEvent) {
-			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-				closeMenu();
-			}
-		}
-		document.addEventListener("mousedown", onClickOutside);
-		return () => document.removeEventListener("mousedown", onClickOutside);
-	}, [openMenu, closeMenu]);
-
 	return (
 		<div>
 			{/* Search bar */}
@@ -154,44 +187,8 @@ export function DataTable<T>({
 											</td>
 										))}
 										{rowActions && (
-											<td
-												className="px-4 py-3 relative"
-												ref={openMenu === key ? menuRef : undefined}
-											>
-												<button
-													type="button"
-													onClick={() => setOpenMenu(openMenu === key ? null : key)}
-													className="p-1 rounded hover:bg-muted transition-colors"
-													aria-label="Row actions"
-												>
-													<MoreVertical className="h-4 w-4" />
-												</button>
-												{openMenu === key && (
-													<div className="absolute right-4 top-full mt-1 w-40 rounded-lg border border-border bg-card shadow-lg z-50 py-1">
-														{rowActions(row).map((action) => {
-															const Icon = action.icon;
-															return (
-																<button
-																	key={action.label}
-																	type="button"
-																	disabled={action.disabled}
-																	onClick={() => {
-																		action.onClick();
-																		closeMenu();
-																	}}
-																	className={cn(
-																		"flex items-center gap-2 w-full px-3 py-1.5 text-sm hover:bg-muted transition-colors text-left",
-																		action.variant === "destructive" && "text-destructive",
-																		action.disabled && "opacity-50 cursor-not-allowed",
-																	)}
-																>
-																	{Icon && <Icon className="h-4 w-4" />}
-																	{action.label}
-																</button>
-															);
-														})}
-													</div>
-												)}
+											<td className="px-4 py-3">
+												<RowMenu actions={rowActions(row)} />
 											</td>
 										)}
 									</tr>
