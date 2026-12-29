@@ -1,0 +1,183 @@
+name: Dry run (temporary, deploys nothing)
+
+on:
+  push:
+    branches: [claude/deploy-check-dry-run]
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  GH_ACTOR: ${{ github.actor }}
+  COGWORKS_URL: https://cogworks.nindroidsystems.com
+  COGWORKS_PAGES: / /docs/privacy
+  PLUGINATOR_URL: https://pluginator.nindroidsystems.com
+  PLUGINATOR_PAGES: / /docs/cli
+
+jobs:
+  # ============================================
+  # Gate: Only deploy if CI passed (skip for manual triggers)
+  # ============================================
+  gate:
+    name: Check CI Status
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    steps:
+      - run: echo "CI passed or manual trigger — proceeding with deploy"
+
+  # ============================================
+  # Detect which apps changed
+  # ============================================
+  changes:
+    name: Detect Changes
+    needs: [gate]
+    runs-on: ubuntu-latest
+    outputs:
+      cogworks: ${{ steps.compare.outputs.cogworks }}
+      pluginator: ${{ steps.compare.outputs.pluginator }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare with what is live
+        id: compare
+        run: |
+          echo "cogworks=$(scripts/deploy/needs-build.sh cogworks "$COGWORKS_URL")" >> "$GITHUB_OUTPUT"
+          echo "pluginator=$(scripts/deploy/needs-build.sh pluginator "$PLUGINATOR_URL")" >> "$GITHUB_OUTPUT"
+
+  # ============================================
+  # Build Cogworks
+  # ============================================
+  build-cogworks:
+    name: Build Cogworks
+    needs: [changes]
+    if: needs.changes.outputs.cogworks != 'false' || github.event.inputs.force_all == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/cogworks-webapp
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v5
+        env:
+          BOT_CLIENT_ID: ${{ vars.VITE_BOT_CLIENT_ID }}
+        with:
+          context: .
+          file: apps/cogworks/Dockerfile
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_BOT_CLIENT_ID=${{ vars.VITE_BOT_CLIENT_ID }}
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$COGWORKS_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: |
+          docker run --detach --quiet --publish 127.0.0.1:5000:5000 registry:2
+          sleep 2
+          LOCAL=$(sed 's#^ghcr.io/#localhost:5000/#' <<< "$TAGS")
+          while read -r A && read -r B <&3; do docker tag "$A" "$B"; done <<< "$TAGS" 3<<< "$LOCAL"
+          xargs -n 1 docker push <<< "$LOCAL"
+          while read -r T; do docker buildx imagetools inspect "$T"; done <<< "$LOCAL"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+
+  # ============================================
+  # Build Pluginator
+  # ============================================
+  build-pluginator:
+    name: Build Pluginator
+    needs: [changes]
+    if: needs.changes.outputs.pluginator != 'false' || github.event.inputs.force_all == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/pluginator-webapp
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/pluginator/Dockerfile
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$PLUGINATOR_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: |
+          docker run --detach --quiet --publish 127.0.0.1:5000:5000 registry:2
+          sleep 2
+          LOCAL=$(sed 's#^ghcr.io/#localhost:5000/#' <<< "$TAGS")
+          while read -r A && read -r B <&3; do docker tag "$A" "$B"; done <<< "$TAGS" 3<<< "$LOCAL"
+          xargs -n 1 docker push <<< "$LOCAL"
+          while read -r T; do docker buildx imagetools inspect "$T"; done <<< "$LOCAL"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+
+  live:
+    name: Runner can open the live sites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for U in "$COGWORKS_URL/" "$COGWORKS_URL/docs/privacy" "$PLUGINATOR_URL/" "$PLUGINATOR_URL/docs/cli"; do
+            curl -sS -o /dev/null -w "%{http_code} %{content_type} $U\n" "$U"
+            google-chrome --headless=new --disable-gpu --virtual-time-budget=15000 --dump-dom "$U" 2>/dev/null > page.html
+            echo "h1: $(grep -c '<h1' page.html)  version: $(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' page.html | head -1)"
+          done
+      - name: Must fail, the live sites have no version.json yet
+        run: "! scripts/deploy/check-site.sh $COGWORKS_URL $GITHUB_SHA /"
