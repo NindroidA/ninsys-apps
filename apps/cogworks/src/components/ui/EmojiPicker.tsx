@@ -4,6 +4,7 @@ import { useThemeStore } from "@ninsys/ui/stores";
 import { EmojiStyle, Theme } from "emoji-picker-react";
 import { SmilePlus, X } from "lucide-react";
 import { Suspense, lazy, useCallback, useRef, useState } from "react";
+import { Popover } from "./Popover";
 
 const EmojiPickerReact = lazy(() => import("emoji-picker-react"));
 
@@ -17,7 +18,7 @@ interface EmojiPickerProps {
 
 function PickerFallback() {
 	return (
-		<div className="w-[min(350px,90vw)] h-[400px] rounded-lg border border-border bg-card flex items-center justify-center">
+		<div className="w-[min(350px,90vw)] h-[400px] flex items-center justify-center">
 			<div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
 		</div>
 	);
@@ -73,11 +74,12 @@ export function EmojiPicker({
 			</div>
 
 			{isOpen && (
-				<div className="absolute top-full left-0 mt-1 z-50">
+				<Popover anchorRef={containerRef} align="start" className="border-0">
 					<Suspense fallback={<PickerFallback />}>
 						<EmojiPickerReact
 							theme={isDark ? Theme.DARK : Theme.LIGHT}
-							emojiStyle={EmojiStyle.TWITTER}
+							// The other styles load pictures from a CDN that nginx.conf's CSP blocks
+							emojiStyle={EmojiStyle.NATIVE}
 							onEmojiClick={(emojiData) => {
 								onChange(emojiData.emoji);
 								setIsOpen(false);
@@ -88,7 +90,7 @@ export function EmojiPicker({
 							height={400}
 						/>
 					</Suspense>
-				</div>
+				</Popover>
 			)}
 		</div>
 	);

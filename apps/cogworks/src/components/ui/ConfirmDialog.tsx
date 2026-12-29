@@ -118,7 +118,7 @@ export function ConfirmDialog({
 						aria-modal="true"
 						aria-labelledby="confirm-dialog-title"
 						tabIndex={-1}
-						className="relative w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl outline-none"
+						className="relative w-full max-w-md rounded-xl border border-border bg-popover p-6 shadow-xl outline-none"
 						initial={{ opacity: 0, scale: 0.95 }}
 						animate={{ opacity: 1, scale: 1 }}
 						exit={{ opacity: 0, scale: 0.95 }}

@@ -97,32 +97,32 @@ export function GrowthChart({ growth, period, isLoading }: GrowthChartProps) {
 							dataKey="date"
 							tickFormatter={formatTickDate}
 							className="text-xs"
-							tick={{ fill: "hsl(var(--muted-foreground))" }}
-							axisLine={{ stroke: "hsl(var(--border))" }}
-							tickLine={{ stroke: "hsl(var(--border))" }}
+							tick={{ fill: "var(--color-muted-foreground)" }}
+							axisLine={{ stroke: "var(--color-border)" }}
+							tickLine={{ stroke: "var(--color-border)" }}
 							minTickGap={20}
 						/>
 						<YAxis
 							yAxisId="left"
 							className="text-xs"
-							tick={{ fill: "hsl(var(--muted-foreground))" }}
-							axisLine={{ stroke: "hsl(var(--border))" }}
-							tickLine={{ stroke: "hsl(var(--border))" }}
+							tick={{ fill: "var(--color-muted-foreground)" }}
+							axisLine={{ stroke: "var(--color-border)" }}
+							tickLine={{ stroke: "var(--color-border)" }}
 							allowDecimals={false}
 						/>
 						<YAxis
 							yAxisId="right"
 							orientation="right"
 							className="text-xs"
-							tick={{ fill: "hsl(var(--muted-foreground))" }}
-							axisLine={{ stroke: "hsl(var(--border))" }}
-							tickLine={{ stroke: "hsl(var(--border))" }}
+							tick={{ fill: "var(--color-muted-foreground)" }}
+							axisLine={{ stroke: "var(--color-border)" }}
+							tickLine={{ stroke: "var(--color-border)" }}
 							allowDecimals={false}
 						/>
 						<Tooltip
 							contentStyle={{
-								backgroundColor: "hsl(var(--card))",
-								border: "1px solid hsl(var(--border))",
+								backgroundColor: "var(--color-popover)",
+								border: "1px solid var(--color-border)",
 								borderRadius: "0.5rem",
 								fontSize: "0.875rem",
 							}}

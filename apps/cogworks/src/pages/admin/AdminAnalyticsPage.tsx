@@ -140,8 +140,8 @@ export function AdminAnalyticsPage() {
 										/>
 										<Tooltip
 											contentStyle={{
-												backgroundColor: "hsl(var(--card))",
-												border: "1px solid hsl(var(--border))",
+												backgroundColor: "var(--color-popover)",
+												border: "1px solid var(--color-border)",
 												borderRadius: "8px",
 												fontSize: "12px",
 											}}
@@ -191,13 +191,19 @@ export function AdminAnalyticsPage() {
 											/>
 											<Tooltip
 												contentStyle={{
-													backgroundColor: "hsl(var(--card))",
-													border: "1px solid hsl(var(--border))",
+													backgroundColor: "var(--color-popover)",
+													border: "1px solid var(--color-border)",
 													borderRadius: "8px",
 													fontSize: "12px",
 												}}
 											/>
-											<Bar dataKey="count" radius={[0, 6, 6, 0]} name="Uses">
+											<Bar
+												dataKey="count"
+												// The tooltip text takes this colour, not the cells'
+												fill="oklch(0.65 0.16 220)"
+												radius={[0, 6, 6, 0]}
+												name="Uses"
+											>
 												{analytics.commandUsage.slice(0, 8).map((_, i) => (
 													<Cell key={`cmd-${i}`} fill={`oklch(0.65 0.16 ${220 + i * 15})`} />
 												))}
@@ -272,8 +278,8 @@ export function AdminAnalyticsPage() {
 										/>
 										<Tooltip
 											contentStyle={{
-												backgroundColor: "hsl(var(--card))",
-												border: "1px solid hsl(var(--border))",
+												backgroundColor: "var(--color-popover)",
+												border: "1px solid var(--color-border)",
 												borderRadius: "8px",
 												fontSize: "12px",
 											}}

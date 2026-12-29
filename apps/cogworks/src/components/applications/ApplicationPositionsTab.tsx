@@ -1,6 +1,7 @@
 import { FieldBuilder } from "@/components/forms/FieldBuilder";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { Popover } from "@/components/ui/Popover";
 import {
 	useCreatePosition,
 	useDeletePosition,
@@ -9,12 +10,13 @@ import {
 	useUpdatePosition,
 	useUpdatePositionFields,
 } from "@/hooks/useApplications";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import type { Position, PositionTemplate } from "@/types/applications";
 import type { CustomField } from "@/types/tickets";
 import { Button, Input } from "@ninsys/ui/components";
 import { StaggerContainer } from "@ninsys/ui/components/animations";
 import { ChevronDown, FileText, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 interface ApplicationPositionsTabProps {
 	guildId: string;
@@ -461,6 +463,9 @@ export function ApplicationPositionsTab({ guildId }: ApplicationPositionsTabProp
 	const [newPosition, setNewPosition] = useState<PositionEditorState>(emptyEditor);
 	const [deleteTarget, setDeleteTarget] = useState<Position | null>(null);
 	const [showTemplates, setShowTemplates] = useState(false);
+	const templatesRef = useRef<HTMLDivElement>(null);
+	const closeTemplates = useCallback(() => setShowTemplates(false), []);
+	useClickOutside(templatesRef, closeTemplates, showTemplates);
 
 	const handleCreate = useCallback(() => {
 		createPosition.mutate(
@@ -515,34 +520,24 @@ export function ApplicationPositionsTab({ guildId }: ApplicationPositionsTabProp
 				</p>
 				{!isAdding && (
 					<div className="flex items-center gap-2">
-						<div className="relative">
+						<div ref={templatesRef}>
 							<Button variant="outline" onClick={() => setShowTemplates(!showTemplates)}>
 								Use Template
 								<ChevronDown className="h-4 w-4 ml-1" />
 							</Button>
 							{showTemplates && (
-								<>
-									<div
-										className="fixed inset-0 z-10"
-										role="presentation"
-										onClick={() => setShowTemplates(false)}
-										onKeyDown={(e) => {
-											if (e.key === "Escape") setShowTemplates(false);
-										}}
-									/>
-									<div className="absolute right-0 mt-1 w-48 rounded-lg border border-border bg-card shadow-lg z-20 py-1">
-										{TEMPLATE_OPTIONS.map((opt) => (
-											<button
-												key={opt.value}
-												type="button"
-												onClick={() => handleSelectTemplate(opt.value)}
-												className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-											>
-												{opt.label}
-											</button>
-										))}
-									</div>
-								</>
+								<Popover anchorRef={templatesRef} align="end" className="w-48 py-1">
+									{TEMPLATE_OPTIONS.map((opt) => (
+										<button
+											key={opt.value}
+											type="button"
+											onClick={() => handleSelectTemplate(opt.value)}
+											className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
+										>
+											{opt.label}
+										</button>
+									))}
+								</Popover>
 							)}
 						</div>
 						<Button variant="outline" onClick={() => setIsAdding(true)}>

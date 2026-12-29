@@ -49,6 +49,8 @@
 	/* Surface & Border */
 	--color-card: oklch(0.17 0.015 250 / 0.6);
 	--color-card-foreground: oklch(0.93 0 0);
+	/* Solid, for panels that float over other content (cards are see-through) */
+	--color-popover: oklch(0.17 0.02 250);
 	--color-border: oklch(0.3 0.02 250 / 0.5);
 	--color-ring: oklch(0.68 0.16 245);
 
@@ -83,6 +85,7 @@
 	--color-muted-foreground: oklch(0.42 0.02 250);
 	--color-card: oklch(0.98 0.005 250 / 0.8);
 	--color-card-foreground: oklch(0.13 0 0);
+	--color-popover: oklch(0.99 0.004 250);
 	--color-border: oklch(0.86 0.01 250 / 0.6);
 	--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 	--shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.08);

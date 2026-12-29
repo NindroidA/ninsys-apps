@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.8] - 2026-12-29
+
+### Fixed
+
+- **Dropdowns, menus and pickers** are solid and no longer cut off by the card below, the save bar or a table's edge. When there's no room below, they open upwards. This covers every channel, role and emoji picker, the select boxes, the table row menus, the permission menu and the header menus.
+- **Emoji pickers** show emojis again. They loaded their pictures from a CDN that the site's Content-Security-Policy blocks, so they were empty. They now use the device's own emojis.
+- **Tickets and Applications → Category**: the list shows your categories. It always said "No channels found".
+- **Dialogs, detail panels and chart tooltips** are no longer see-through.
+- **Charts**: the numbers and dates along the axes are readable in dark mode. They were black.
+- **Menus** close when the keyboard focus moves somewhere else on the page.
+
 ## [1.4.7] - 2026-12-28
 
 ### Fixed

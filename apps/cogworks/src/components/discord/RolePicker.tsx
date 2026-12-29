@@ -1,3 +1,4 @@
+import { Popover } from "@/components/ui/Popover";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useRoles } from "@/hooks/useDiscord";
 import { intToHex, normalizeColor } from "@/lib/utils";
@@ -154,7 +155,7 @@ export function RolePicker({
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full left-0 right-0 mt-1 rounded-lg border border-border bg-card shadow-lg z-50 overflow-hidden">
+				<Popover anchorRef={containerRef}>
 					<div className="p-2 border-b border-border">
 						<input
 							type="text"
@@ -193,7 +194,7 @@ export function RolePicker({
 							})
 						)}
 					</div>
-				</div>
+				</Popover>
 			)}
 
 			{error && <p className="text-xs text-destructive mt-1">{error}</p>}

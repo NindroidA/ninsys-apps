@@ -1,3 +1,4 @@
+import { Popover } from "@/components/ui/Popover";
 import { useAuth } from "@/hooks/useAuth";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { getDefaultAvatarUrl, getUserAvatarUrl } from "@/lib/constants";
@@ -39,7 +40,7 @@ export function UserMenu() {
 			</button>
 
 			{isOpen && (
-				<div className="absolute top-full right-0 mt-1 w-56 rounded-lg border border-border bg-card shadow-lg z-50 overflow-hidden">
+				<Popover anchorRef={containerRef} align="end" className="w-56">
 					{/* User info */}
 					<div className="px-3 py-3 border-b border-border">
 						<div className="font-medium text-sm truncate">{displayName}</div>
@@ -68,7 +69,7 @@ export function UserMenu() {
 							Logout
 						</button>
 					</div>
-				</div>
+				</Popover>
 			)}
 		</div>
 	);
