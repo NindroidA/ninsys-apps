@@ -13,7 +13,7 @@
 #   ./scripts/deploy.sh                    # Interactive — prompts for commit message
 #   ./scripts/deploy.sh -m "fix: stuff"    # Non-interactive — uses provided message
 #   ./scripts/deploy.sh --skip-commit      # Skip commit, just push
-#   ./scripts/deploy.sh --force-all        # Force build/deploy all apps
+#   ./scripts/deploy.sh --force-all        # Also show how to rebuild unchanged apps
 #
 # ============================================
 
@@ -62,7 +62,7 @@ while [[ $# -gt 0 ]]; do
       echo "Options:"
       echo "  -m, --message    Commit message (skips prompt)"
       echo "  --skip-commit    Skip commit step, just push"
-      echo "  --force-all      Force build and deploy all apps (bypasses change detection)"
+      echo "  --force-all      Also show how to rebuild apps that didn't change"
       echo "  -h, --help       Show this help"
       exit 0
       ;;
@@ -118,7 +118,7 @@ fi
 # ---- Step 3: Detect affected apps ----
 echo ""
 if [ "$FORCE_ALL" = true ]; then
-  info "Force mode: all apps will be built and deployed"
+  info "Force mode: all apps, see the command after the push"
   AFFECTED_APPS=("${APPS[@]}")
 else
   # Compare against the last pushed commit
@@ -140,7 +140,7 @@ fi
 
 if [ ${#AFFECTED_APPS[@]} -eq 0 ]; then
   warn "No app changes detected (comparing against origin/main)"
-  dim "Use --force-all to deploy anyway"
+  dim "To deploy anyway: gh workflow run deploy.yml -f force_all=true"
   echo ""
 else
   echo -e "${CYAN}Apps that will be built & deployed:${NC}"
@@ -159,7 +159,8 @@ echo ""
 echo -e "${GREEN}============================================${NC}"
 echo -e "${GREEN}  Deploy pipeline started!${NC}"
 if [ "$FORCE_ALL" = true ]; then
-  echo -e "${GREEN}  Mode:   Force all apps${NC}"
+  echo -e "${GREEN}  Mode:   Force all apps. Unchanged apps are skipped, so when CI is done, run:${NC}"
+  echo -e "${GREEN}          gh workflow run deploy.yml -f force_all=true${NC}"
 elif [ ${#AFFECTED_APPS[@]} -gt 0 ]; then
   echo -e "${GREEN}  Apps:   ${AFFECTED_APPS[*]}${NC}"
 else
