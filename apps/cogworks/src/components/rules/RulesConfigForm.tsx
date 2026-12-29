@@ -14,14 +14,14 @@ export interface RulesFormState {
 	channelId: string | null;
 	roleId: string | null;
 	emoji: string | null;
-	customText: string | null;
+	customMessage: string | null;
 }
 
 export const DEFAULT_STATE: RulesFormState = {
 	channelId: null,
 	roleId: null,
 	emoji: null,
-	customText: null,
+	customMessage: null,
 };
 
 export function SkeletonRulesPage() {
@@ -126,10 +126,10 @@ export function RulesConfigForm({
 						<label htmlFor={rulesTextId} className="text-sm font-medium">
 							Custom Rules Text
 						</label>
-						{form.customText !== null && (
+						{form.customMessage !== null && (
 							<button
 								type="button"
-								onClick={() => setForm((prev) => ({ ...prev, customText: null }))}
+								onClick={() => setForm((prev) => ({ ...prev, customMessage: null }))}
 								className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
 								title="Reset to default template"
 							>
@@ -140,11 +140,11 @@ export function RulesConfigForm({
 					</div>
 					<EmojiTextarea
 						id={rulesTextId}
-						value={form.customText ?? ""}
+						value={form.customMessage ?? ""}
 						onChange={(v) =>
 							setForm((prev) => ({
 								...prev,
-								customText: v || null,
+								customMessage: v || null,
 							}))
 						}
 						placeholder="Enter your server rules here..."
@@ -157,7 +157,7 @@ export function RulesConfigForm({
 							This message will be posted in the rules channel. Users react to acknowledge.
 						</p>
 						<span className="text-xs text-muted-foreground">
-							{(form.customText ?? "").length} / {MAX_RULES_TEXT}
+							{(form.customMessage ?? "").length} / {MAX_RULES_TEXT}
 						</span>
 					</div>
 				</div>

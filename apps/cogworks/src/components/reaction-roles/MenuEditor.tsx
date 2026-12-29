@@ -10,8 +10,8 @@ import {
 	useUpdateReactionRoleMenu,
 	useValidateMenu,
 } from "@/hooks/useReactionRoles";
-import { deepEqual } from "@/lib/utils";
-import type { ReactionRoleMode } from "@/types/reaction-roles";
+import { useSavedForm } from "@/hooks/useSavedForm";
+import type { ReactionRoleMenu, ReactionRoleMode } from "@/types/reaction-roles";
 import { Button, Input } from "@ninsys/ui/components";
 import {
 	AlertCircle,
@@ -24,10 +24,24 @@ import {
 	Trash2,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { AddOptionForm } from "./AddOptionForm";
 import { OptionRow } from "./OptionRow";
 import { MODE_INFO } from "./constants";
+
+const DEFAULT_STATE = {
+	name: "",
+	description: "",
+	channelId: null as string | null,
+	mode: "normal" as ReactionRoleMode,
+};
+
+const toForm = (menu: ReactionRoleMenu): typeof DEFAULT_STATE => ({
+	name: menu.name,
+	description: menu.description ?? "",
+	channelId: menu.channelId,
+	mode: menu.mode,
+});
 
 export function MenuEditor({
 	guildId,
@@ -45,13 +59,12 @@ export function MenuEditor({
 	const rebuildMenu = useRebuildMenu(guildId);
 	const reorderOptions = useReorderReactionRoleOptions(guildId);
 
-	const [form, setForm] = useState({
-		name: "",
-		description: "",
-		channelId: null as string | null,
-		mode: "normal" as ReactionRoleMode,
-	});
-	const [original, setOriginal] = useState(form);
+	const loaded = useMemo(() => menu && toForm(menu), [menu]);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		`${guildId}/${menuId}`,
+		loaded,
+		DEFAULT_STATE,
+	);
 	const [isAddingOption, setIsAddingOption] = useState(false);
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 	const [showRebuildConfirm, setShowRebuildConfirm] = useState(false);
@@ -63,21 +76,6 @@ export function MenuEditor({
 	const nameId = useId();
 	const descId = useId();
 
-	useEffect(() => {
-		if (menu) {
-			const state = {
-				name: menu.name,
-				description: menu.description ?? "",
-				channelId: menu.channelId,
-				mode: menu.mode,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [menu]);
-
-	const isDirty = !deepEqual(form, original);
-
 	const handleSave = useCallback(() => {
 		updateMenu.mutate(
 			{
@@ -87,13 +85,9 @@ export function MenuEditor({
 				channelId: form.channelId,
 				mode: form.mode,
 			},
-			{ onSuccess: () => setOriginal(form) },
+			{ onSuccess: () => markSaved(form) },
 		);
-	}, [form, menuId, updateMenu]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, menuId, updateMenu, markSaved]);
 
 	const handleDelete = useCallback(() => {
 		deleteMenu.mutate(menuId, {
@@ -351,7 +345,7 @@ export function MenuEditor({
 				isDirty={isDirty}
 				isLoading={updateMenu.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 
 			<ConfirmDialog

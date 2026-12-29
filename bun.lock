@@ -23,7 +23,7 @@
     },
     "apps/cogworks": {
       "name": "@ninsys/cogworks",
-      "version": "1.4.8",
+      "version": "1.4.9",
       "dependencies": {
         "@ninsys/ui": "workspace:*",
         "@tanstack/react-query": "^5.62.0",

@@ -68,3 +68,12 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 
 	return false;
 }
+
+/** `loaded`, except for the fields that differ between `form` and `saved` (edited, not saved yet) */
+export function keepUnsaved<T extends object>(form: T, saved: T, loaded: T): T {
+	const next = { ...loaded };
+	for (const key of Object.keys(loaded) as (keyof T)[]) {
+		if (!deepEqual(form[key], saved[key])) next[key] = form[key];
+	}
+	return next;
+}

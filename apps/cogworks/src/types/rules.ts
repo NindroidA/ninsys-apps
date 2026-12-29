@@ -5,5 +5,5 @@ export interface RulesConfig {
 	messageId: string | null;
 	roleId: string | null;
 	emoji: string | null;
-	customText: string | null;
+	customMessage: string | null;
 }

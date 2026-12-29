@@ -21,7 +21,9 @@ export function useUpdateRulesConfig(guildId: string) {
 
 	return useMutation({
 		mutationFn: async (
-			data: Partial<Pick<RulesConfig, "enabled" | "channelId" | "roleId" | "emoji" | "customText">>,
+			data: Partial<
+				Pick<RulesConfig, "enabled" | "channelId" | "roleId" | "emoji" | "customMessage">
+			>,
 		) => {
 			const result = await apiPut<RulesConfig>(`/guilds/${guildId}/rules`, data);
 			return throwOnApiError(result, "Failed to update rules config");
