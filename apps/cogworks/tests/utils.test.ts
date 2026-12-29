@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { keepUnsaved, withArchiveForum } from "../src/lib/utils";
+import { changedFields, keepUnsaved, withArchiveForum } from "../src/lib/utils";
 
 describe("keepUnsaved", () => {
 	const saved = { name: "Ping roles", channelId: "10", tags: ["a"] };
@@ -18,6 +18,21 @@ describe("keepUnsaved", () => {
 	test("a cleared field counts as an edit", () => {
 		const form = { ...saved, name: "" };
 		expect(keepUnsaved(form, saved, { ...saved }).name).toBe("");
+	});
+});
+
+describe("changedFields", () => {
+	const saved = { channelId: "", archiveForumId: null as string | null, pings: false };
+
+	test("leaves out what wasn't edited, also when it's empty", () => {
+		expect(changedFields({ ...saved, pings: true }, saved)).toEqual({ pings: true });
+	});
+
+	test("keeps null when a field was cleared", () => {
+		const loaded = { ...saved, archiveForumId: "30" };
+		expect(changedFields({ ...loaded, archiveForumId: null }, loaded)).toEqual({
+			archiveForumId: null,
+		});
 	});
 });
 

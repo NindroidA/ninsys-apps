@@ -11,6 +11,8 @@ export function useMemoryConfigs(guildId: string) {
 		queryKey: ["memory", "configs", guildId],
 		queryFn: async () => {
 			const result = await apiGet(`/guilds/${guildId}/memory/configs`);
+			// An empty list here would look like every channel is gone
+			throwOnApiError(result, "Failed to load memory channels");
 			return unwrapArray<MemoryChannelConfig>(result);
 		},
 		staleTime: 1000 * 60 * 5,
@@ -168,6 +170,7 @@ export function useCreateMemoryTag(guildId: string) {
 			queryClient.invalidateQueries({
 				queryKey: ["memory", "tags", guildId, variables.configId],
 			});
+			queryClient.invalidateQueries({ queryKey: ["memory", "configs", guildId] });
 			toast.success("Tag created");
 		},
 		onError: (error: Error) => {
@@ -215,6 +218,7 @@ export function useDeleteMemoryTag(guildId: string, configId: string) {
 			queryClient.invalidateQueries({
 				queryKey: ["memory", "tags", guildId, configId],
 			});
+			queryClient.invalidateQueries({ queryKey: ["memory", "configs", guildId] });
 			toast.success("Tag deleted");
 		},
 		onError: (error: Error) => {

@@ -5,6 +5,7 @@ import { StatusToggle } from "@/components/forms/StatusToggle";
 import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
 import { useSavedForm } from "@/hooks/useSavedForm";
 import { useTicketConfig, useUpdateTicketConfig } from "@/hooks/useTickets";
+import { changedFields } from "@/lib/utils";
 import type { TicketConfig } from "@/types/tickets";
 import { useCallback, useMemo } from "react";
 
@@ -56,17 +57,17 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 	const updateConfig = useUpdateTicketConfig(guildId);
 
 	const loaded = useMemo(() => config && toForm(config), [config]);
-	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+	const { form, saved, setForm, isDirty, markSaved, discard } = useSavedForm(
 		guildId,
 		loaded,
 		DEFAULT_STATE,
 	);
 
 	const handleSave = useCallback(() => {
-		updateConfig.mutate(form, {
+		updateConfig.mutate(changedFields(form, saved), {
 			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig, markSaved]);
+	}, [form, saved, updateConfig, markSaved]);
 
 	if (isLoading) return <SkeletonConfigTab />;
 
@@ -108,7 +109,8 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 						disabled={updateConfig.isPending}
 					/>
 					<p className="text-xs text-muted-foreground mt-1.5">
-						Closed tickets are saved here. Tickets can't be closed without it.
+						Closed tickets are saved here. Tickets can't be closed without it. Members who already
+						have an archive post keep using that one.
 					</p>
 				</div>
 			</ConfigSection>

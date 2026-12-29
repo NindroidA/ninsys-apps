@@ -7,7 +7,7 @@ Needs ninsys-api 2.20.15.
 ### Fixed
 
 - **Tickets → Workflow and Auto-Close** are saved now. The page said so before, but the API dropped them. The Auto-Close switch says what it will do before you turn it on: once it's on, the bot really closes tickets.
-- **Tickets and Applications → Archive Forum** shows the forum that's in use and saves a new one. It was always empty, and a choice wasn't stored.
+- **Tickets and Applications → Archive Forum** shows the forum that's in use and saves a new one. It was always empty, and a choice wasn't stored. Saving sends only what you edited, so a page that's been open for a while doesn't undo a change made in Discord.
 - **Memory → Delete Channel** says how many items and tags will be deleted, counted at that moment. It always said "0 items". The numbers on the channel cards are filled in too.
 
 ### Removed

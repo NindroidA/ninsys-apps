@@ -461,7 +461,7 @@ function SkeletonChannels() {
 }
 
 export function MemoryChannelsTab({ guildId }: MemoryChannelsTabProps) {
-	const { data: configs = [], isLoading, isFetching, refetch } = useMemoryConfigs(guildId);
+	const { data: configs = [], isLoading, isFetching, isError, refetch } = useMemoryConfigs(guildId);
 	const deleteConfig = useDeleteMemoryConfig(guildId);
 
 	const [isAdding, setIsAdding] = useState(false);
@@ -477,7 +477,8 @@ export function MemoryChannelsTab({ guildId }: MemoryChannelsTabProps) {
 		},
 		[refetch],
 	);
-	const counts = configs.find((c) => c.id === deleteTarget?.id);
+	// After a failed count the old numbers are still in the list
+	const counts = isError ? undefined : configs.find((c) => c.id === deleteTarget?.id);
 
 	const handleConfirmDelete = useCallback(() => {
 		if (!deleteTarget) return;

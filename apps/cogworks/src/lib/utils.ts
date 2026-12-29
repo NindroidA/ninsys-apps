@@ -78,6 +78,18 @@ export function keepUnsaved<T extends object>(form: T, saved: T, loaded: T): T {
 	return next;
 }
 
+/**
+ * The fields of `form` that differ from `saved`. Send these alone, so a page that's been open for
+ * a while doesn't put back a setting that was changed in Discord meanwhile.
+ */
+export function changedFields<T extends object>(form: T, saved: T): Partial<T> {
+	const changes: Partial<T> = {};
+	for (const key of Object.keys(form) as (keyof T)[]) {
+		if (!deepEqual(form[key], saved[key])) changes[key] = form[key];
+	}
+	return changes;
+}
+
 /** GET .../tickets/config and .../applications/config: the bot keeps the archive forum in its own row. */
 export interface ConfigWithArchive<T> {
 	config: Omit<T, "archiveForumId"> | null;
