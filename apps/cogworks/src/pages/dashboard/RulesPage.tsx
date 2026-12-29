@@ -11,9 +11,9 @@ import {
 	useSetupRules,
 	useUpdateRulesConfig,
 } from "@/hooks/useRules";
-import { deepEqual } from "@/lib/utils";
+import { useSavedForm } from "@/hooks/useSavedForm";
 import { FadeIn } from "@ninsys/ui/components/animations";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 export function RulesPage() {
 	const { guildId } = useCurrentGuild();
@@ -23,35 +23,31 @@ export function RulesPage() {
 	const setupRules = useSetupRules(guildId);
 	usePageTitle("Rules");
 
-	const [form, setForm] = useState<RulesFormState>(DEFAULT_STATE);
-	const [original, setOriginal] = useState<RulesFormState>(DEFAULT_STATE);
+	const loaded = useMemo<RulesFormState | null>(
+		() =>
+			config
+				? {
+						channelId: config.channelId,
+						roleId: config.roleId,
+						emoji: config.emoji,
+						customText: config.customText,
+					}
+				: null,
+		[config],
+	);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 	const [showSetupConfirm, setShowSetupConfirm] = useState(false);
 
-	useEffect(() => {
-		if (config) {
-			const state: RulesFormState = {
-				channelId: config.channelId,
-				roleId: config.roleId,
-				emoji: config.emoji,
-				customText: config.customText,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
-
 	const handleSave = useCallback(() => {
 		updateConfig.mutate(form, {
-			onSuccess: () => setOriginal(form),
+			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, updateConfig, markSaved]);
 
 	const handleDelete = useCallback(() => {
 		deleteConfig.mutate(undefined, {
@@ -103,7 +99,7 @@ export function RulesPage() {
 					isDirty={isDirty}
 					isLoading={updateConfig.isPending}
 					onSave={handleSave}
-					onDiscard={handleDiscard}
+					onDiscard={discard}
 				/>
 			</div>
 

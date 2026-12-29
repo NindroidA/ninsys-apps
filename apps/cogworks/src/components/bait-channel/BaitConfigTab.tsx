@@ -14,11 +14,11 @@ import {
 	useUpdateBaitChannelConfig,
 	withDefaultMessages,
 } from "@/hooks/useBaitChannel";
-import { deepEqual } from "@/lib/utils";
-import type { BaitChannelAction } from "@/types/bait-channel";
+import { useSavedForm } from "@/hooks/useSavedForm";
+import type { BaitChannelAction, BaitChannelConfig } from "@/types/bait-channel";
 import { Input } from "@ninsys/ui/components";
 import { AlertTriangle, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useMemo } from "react";
 
 interface BaitConfigTabProps {
 	guildId: string;
@@ -174,6 +174,33 @@ function SkeletonConfig() {
 	);
 }
 
+const toForm = (config: BaitChannelConfig): ConfigFormState => ({
+	channelId: config.channelId,
+	logChannelId: config.logChannelId,
+	actionType: config.actionType,
+	gracePeriodSeconds: config.gracePeriodSeconds,
+	enableSmartDetection: config.enableSmartDetection,
+	instantActionThreshold: config.instantActionThreshold,
+	minAccountAgeDays: config.minAccountAgeDays,
+	minMembershipMinutes: config.minMembershipMinutes,
+	minMessageCount: config.minMessageCount,
+	requireVerification: config.requireVerification,
+	banReason: config.banReason ?? DEFAULT_BAN_REASON,
+	warningMessage: config.warningMessage ?? DEFAULT_WARNING_MESSAGE,
+	deleteUserMessages: config.deleteUserMessages,
+	deleteMessageDays: config.deleteMessageDays,
+	testMode: config.testMode ?? false,
+	enableEscalation: config.enableEscalation ?? false,
+	escalationLogThreshold: config.escalationLogThreshold ?? 30,
+	escalationTimeoutThreshold: config.escalationTimeoutThreshold ?? 50,
+	escalationKickThreshold: config.escalationKickThreshold ?? 75,
+	escalationBanThreshold: config.escalationBanThreshold ?? 90,
+	enableWeeklySummary: config.enableWeeklySummary ?? false,
+	summaryChannelId: config.summaryChannelId ?? null,
+	dmBeforeAction: config.dmBeforeAction ?? false,
+	appealInfo: config.appealInfo ?? null,
+});
+
 export function BaitConfigTab({ guildId }: BaitConfigTabProps) {
 	const {
 		data: config,
@@ -185,8 +212,12 @@ export function BaitConfigTab({ guildId }: BaitConfigTabProps) {
 	} = useBaitChannelConfig(guildId);
 	const updateConfig = useUpdateBaitChannelConfig(guildId);
 
-	const [form, setForm] = useState<ConfigFormState>(DEFAULT_STATE);
-	const [original, setOriginal] = useState<ConfigFormState>(DEFAULT_STATE);
+	const loaded = useMemo(() => config && toForm(config), [config]);
+	const { form, saved, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 
 	const banReasonId = useId();
 	const warningMsgId = useId();
@@ -194,41 +225,6 @@ export function BaitConfigTab({ guildId }: BaitConfigTabProps) {
 	const minMembershipId = useId();
 	const minMsgCountId = useId();
 	const appealInfoId = useId();
-
-	useEffect(() => {
-		if (config) {
-			const state: ConfigFormState = {
-				channelId: config.channelId,
-				logChannelId: config.logChannelId,
-				actionType: config.actionType,
-				gracePeriodSeconds: config.gracePeriodSeconds,
-				enableSmartDetection: config.enableSmartDetection,
-				instantActionThreshold: config.instantActionThreshold,
-				minAccountAgeDays: config.minAccountAgeDays,
-				minMembershipMinutes: config.minMembershipMinutes,
-				minMessageCount: config.minMessageCount,
-				requireVerification: config.requireVerification,
-				banReason: config.banReason ?? DEFAULT_BAN_REASON,
-				warningMessage: config.warningMessage ?? DEFAULT_WARNING_MESSAGE,
-				deleteUserMessages: config.deleteUserMessages,
-				deleteMessageDays: config.deleteMessageDays,
-				testMode: config.testMode ?? false,
-				enableEscalation: config.enableEscalation ?? false,
-				escalationLogThreshold: config.escalationLogThreshold ?? 30,
-				escalationTimeoutThreshold: config.escalationTimeoutThreshold ?? 50,
-				escalationKickThreshold: config.escalationKickThreshold ?? 75,
-				escalationBanThreshold: config.escalationBanThreshold ?? 90,
-				enableWeeklySummary: config.enableWeeklySummary ?? false,
-				summaryChannelId: config.summaryChannelId ?? null,
-				dmBeforeAction: config.dmBeforeAction ?? false,
-				appealInfo: config.appealInfo ?? null,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
 
 	const escalationError =
 		form.enableEscalation &&
@@ -246,19 +242,15 @@ export function BaitConfigTab({ guildId }: BaitConfigTabProps) {
 		// emptying one that already holds the default doesn't leave a blank box.
 		const next = withDefaultMessages(form);
 		setForm(next);
-		const changes = baitConfigChanges(next, original);
+		const changes = baitConfigChanges(next, saved);
 		if (Object.keys(changes).length === 0) {
-			setOriginal(next);
+			markSaved(next);
 			return;
 		}
 		updateConfig.mutate(changes, {
-			onSuccess: () => setOriginal(next),
+			onSuccess: () => markSaved(next),
 		});
-	}, [form, original, updateConfig, escalationError]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, saved, setForm, markSaved, updateConfig, escalationError]);
 
 	if (isLoading) return <SkeletonConfig />;
 
@@ -674,7 +666,7 @@ export function BaitConfigTab({ guildId }: BaitConfigTabProps) {
 				isDirty={isDirty && !escalationError}
 				isLoading={updateConfig.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</div>
 	);

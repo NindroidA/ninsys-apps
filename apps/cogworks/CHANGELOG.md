@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.9] - 2026-12-29
+
+### Fixed
+
+- **Unsaved changes stay** when another action on the same page saves something. They were thrown away without a warning when you:
+  - added, edited, moved or removed an option of a reaction role menu
+  - switched Workflow or Auto-Close in Tickets
+  - posted the rules message
+  - switched the bait channel system on or off
+
 ## [1.4.8] - 2026-12-29
 
 ### Fixed

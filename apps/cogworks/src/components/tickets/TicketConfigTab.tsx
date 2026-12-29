@@ -3,12 +3,12 @@ import { ConfigSection } from "@/components/forms/ConfigSection";
 import { SaveBar } from "@/components/forms/SaveBar";
 import { StatusToggle } from "@/components/forms/StatusToggle";
 import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
+import { useSavedForm } from "@/hooks/useSavedForm";
 import { useTicketConfig, useUpdateTicketConfig } from "@/hooks/useTickets";
-import { deepEqual } from "@/lib/utils";
 import type { TicketConfig } from "@/types/tickets";
 import { Card } from "@ninsys/ui/components";
 import { Timer } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 interface TicketConfigTabProps {
 	guildId: string;
@@ -33,39 +33,31 @@ const DEFAULT_STATE: ConfigFormState = {
 	pingStaffOnBanAppeal: false,
 };
 
+const toForm = (config: TicketConfig): ConfigFormState => ({
+	channelId: config.channelId,
+	categoryId: config.categoryId,
+	archiveForumId: config.archiveForumId,
+	adminOnlyMentionStaff: config.adminOnlyMentionStaff,
+	pingStaffOn18Verify: config.pingStaffOn18Verify,
+	pingStaffOnBanAppeal: config.pingStaffOnBanAppeal,
+});
+
 export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 	const { data: config, isLoading } = useTicketConfig(guildId);
 	const updateConfig = useUpdateTicketConfig(guildId);
 
-	const [form, setForm] = useState<ConfigFormState>(DEFAULT_STATE);
-	const [original, setOriginal] = useState<ConfigFormState>(DEFAULT_STATE);
-
-	useEffect(() => {
-		if (config) {
-			const state: ConfigFormState = {
-				channelId: config.channelId,
-				categoryId: config.categoryId,
-				archiveForumId: config.archiveForumId,
-				adminOnlyMentionStaff: config.adminOnlyMentionStaff,
-				pingStaffOn18Verify: config.pingStaffOn18Verify,
-				pingStaffOnBanAppeal: config.pingStaffOnBanAppeal,
-			};
-			setForm(state);
-			setOriginal(state);
-		}
-	}, [config]);
-
-	const isDirty = !deepEqual(form, original);
+	const loaded = useMemo(() => config && toForm(config), [config]);
+	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
+		guildId,
+		loaded,
+		DEFAULT_STATE,
+	);
 
 	const handleSave = useCallback(() => {
 		updateConfig.mutate(form, {
-			onSuccess: () => setOriginal(form),
+			onSuccess: () => markSaved(form),
 		});
-	}, [form, updateConfig]);
-
-	const handleDiscard = useCallback(() => {
-		setForm(original);
-	}, [original]);
+	}, [form, updateConfig, markSaved]);
 
 	if (isLoading) return <SkeletonConfigTab />;
 
@@ -216,7 +208,7 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 				isDirty={isDirty}
 				isLoading={updateConfig.isPending}
 				onSave={handleSave}
-				onDiscard={handleDiscard}
+				onDiscard={discard}
 			/>
 		</div>
 	);
