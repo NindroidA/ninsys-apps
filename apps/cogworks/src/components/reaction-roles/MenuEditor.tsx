@@ -1,7 +1,7 @@
-import { ChannelPicker } from "@/components/discord/ChannelPicker";
 import { ConfigSection } from "@/components/forms/ConfigSection";
 import { SaveBar } from "@/components/forms/SaveBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useChannels } from "@/hooks/useDiscord";
 import {
 	useDeleteReactionRoleMenu,
 	useReactionRoleMenu,
@@ -32,14 +32,12 @@ import { MODE_INFO } from "./constants";
 const DEFAULT_STATE = {
 	name: "",
 	description: "",
-	channelId: null as string | null,
 	mode: "normal" as ReactionRoleMode,
 };
 
 const toForm = (menu: ReactionRoleMenu): typeof DEFAULT_STATE => ({
 	name: menu.name,
 	description: menu.description ?? "",
-	channelId: menu.channelId,
 	mode: menu.mode,
 });
 
@@ -58,6 +56,8 @@ export function MenuEditor({
 	const validateMenu = useValidateMenu(guildId);
 	const rebuildMenu = useRebuildMenu(guildId);
 	const reorderOptions = useReorderReactionRoleOptions(guildId);
+	const { data: channels } = useChannels(guildId);
+	const channel = channels?.find((c) => c.id === menu?.channelId);
 
 	const loaded = useMemo(() => menu && toForm(menu), [menu]);
 	const { form, setForm, isDirty, markSaved, discard } = useSavedForm(
@@ -82,7 +82,6 @@ export function MenuEditor({
 				menuId,
 				name: form.name.trim(),
 				description: form.description.trim() || null,
-				channelId: form.channelId,
 				mode: form.mode,
 			},
 			{ onSuccess: () => markSaved(form) },
@@ -198,7 +197,10 @@ export function MenuEditor({
 			)}
 
 			{/* Menu Settings */}
-			<ConfigSection title="Menu Settings" description="Configure the menu name, channel, and mode">
+			<ConfigSection
+				title="Menu Settings"
+				description="Configure the menu name, description, and mode"
+			>
 				<div>
 					<label htmlFor={nameId} className="text-sm font-medium mb-1.5 block">
 						Name
@@ -221,16 +223,13 @@ export function MenuEditor({
 						disabled={updateMenu.isPending}
 					/>
 				</div>
-				<ChannelPicker
-					guildId={guildId}
-					value={form.channelId}
-					onChange={(channelId) => setForm((prev) => ({ ...prev, channelId }))}
-					filter="text"
-					label="Target Channel"
-					placeholder="Select channel"
-					clearable
-					disabled={updateMenu.isPending}
-				/>
+				<div>
+					<p className="text-sm font-medium mb-1.5">Channel</p>
+					<p className="text-sm">{channel ? `# ${channel.name}` : "Unknown channel"}</p>
+					<p className="text-xs text-muted-foreground mt-1.5">
+						A menu can't move to another channel. Create a new menu there instead.
+					</p>
+				</div>
 				<div>
 					<p className="text-sm font-medium mb-2">Mode</p>
 					<div className="space-y-2">
@@ -352,7 +351,7 @@ export function MenuEditor({
 				open={showRebuildConfirm}
 				onOpenChange={setShowRebuildConfirm}
 				title="Rebuild Menu"
-				description="This will re-post the reaction role message in the selected channel. Continue?"
+				description="This updates the menu's message in Discord with its current name, options and reactions. Continue?"
 				confirmLabel="Rebuild"
 				onConfirm={handleRebuild}
 				isLoading={rebuildMenu.isPending}

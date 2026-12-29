@@ -77,3 +77,14 @@ export function keepUnsaved<T extends object>(form: T, saved: T, loaded: T): T {
 	}
 	return next;
 }
+
+/** GET .../tickets/config and .../applications/config: the bot keeps the archive forum in its own row. */
+export interface ConfigWithArchive<T> {
+	config: Omit<T, "archiveForumId"> | null;
+	archivedConfig: { channelId: string } | null;
+}
+
+/** The settings with their archive forum. An empty channel ID is the bot's way to store "none". */
+export function withArchiveForum<T>({ config, archivedConfig }: ConfigWithArchive<T>) {
+	return config && { ...config, archiveForumId: archivedConfig?.channelId || null };
+}

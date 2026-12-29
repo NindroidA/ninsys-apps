@@ -74,16 +74,21 @@ export function ApplicationConfigTab({ guildId }: ApplicationConfigTabProps) {
 					clearable
 					disabled={updateConfig.isPending}
 				/>
-				<ChannelPicker
-					guildId={guildId}
-					value={form.archiveForumId}
-					onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
-					filter="forum"
-					label="Archive Forum"
-					placeholder="Select archive forum"
-					clearable
-					disabled={updateConfig.isPending}
-				/>
+				<div>
+					<ChannelPicker
+						guildId={guildId}
+						value={form.archiveForumId}
+						onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
+						filter="forum"
+						label="Archive Forum"
+						placeholder="Select archive forum"
+						clearable
+						disabled={updateConfig.isPending}
+					/>
+					<p className="text-xs text-muted-foreground mt-1.5">
+						Closed applications are saved here. Applications can't be closed without it.
+					</p>
+				</div>
 			</ConfigSection>
 
 			<SaveBar

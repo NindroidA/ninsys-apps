@@ -64,7 +64,6 @@ export function useUpdateReactionRoleMenu(guildId: string) {
 			menuId: string;
 			name?: string;
 			description?: string | null;
-			channelId?: string | null;
 			mode?: ReactionRoleMode;
 		}) => {
 			const result = await apiPut<ReactionRoleMenu>(

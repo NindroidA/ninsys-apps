@@ -3,8 +3,9 @@ export interface MemoryChannelConfig {
 	guildId: string;
 	forumChannelId: string;
 	channelName: string;
-	tagCount: number;
-	itemCount: number;
+	/** Missing from API versions before 2.20.15 */
+	tagCount?: number;
+	itemCount?: number;
 	createdAt: string;
 }
 

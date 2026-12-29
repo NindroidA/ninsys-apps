@@ -22,6 +22,8 @@ interface MemoryChannelsTabProps {
 
 const MAX_CHANNELS = 3;
 
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 // --- Add Channel Form ---
 
 function AddChannelForm({
@@ -330,8 +332,12 @@ function ChannelCard({
 				)}
 				<Database className="h-4 w-4 text-primary flex-shrink-0" />
 				<span className="font-medium text-sm flex-1 truncate">{config.channelName}</span>
-				<span className="text-xs text-muted-foreground">{config.tagCount} tags</span>
-				<span className="text-xs text-muted-foreground">{config.itemCount} items</span>
+				{config.tagCount !== undefined && (
+					<span className="text-xs text-muted-foreground">{plural(config.tagCount, "tag")}</span>
+				)}
+				{config.itemCount !== undefined && (
+					<span className="text-xs text-muted-foreground">{plural(config.itemCount, "item")}</span>
+				)}
 			</button>
 
 			{isExpanded && (
@@ -455,13 +461,23 @@ function SkeletonChannels() {
 }
 
 export function MemoryChannelsTab({ guildId }: MemoryChannelsTabProps) {
-	const { data: configs = [], isLoading } = useMemoryConfigs(guildId);
+	const { data: configs = [], isLoading, isFetching, refetch } = useMemoryConfigs(guildId);
 	const deleteConfig = useDeleteMemoryConfig(guildId);
 
 	const [isAdding, setIsAdding] = useState(false);
 	const [deleteTarget, setDeleteTarget] = useState<MemoryChannelConfig | null>(null);
 
 	const atLimit = configs.length >= MAX_CHANNELS;
+
+	// Items are mostly added in Discord, so count them again before the warning says how many
+	const handleDelete = useCallback(
+		(config: MemoryChannelConfig) => {
+			setDeleteTarget(config);
+			refetch();
+		},
+		[refetch],
+	);
+	const counts = configs.find((c) => c.id === deleteTarget?.id);
 
 	const handleConfirmDelete = useCallback(() => {
 		if (!deleteTarget) return;
@@ -509,7 +525,7 @@ export function MemoryChannelsTab({ guildId }: MemoryChannelsTabProps) {
 							key={config.id}
 							config={config}
 							guildId={guildId}
-							onDelete={setDeleteTarget}
+							onDelete={handleDelete}
 						/>
 					))}
 				</StaggerContainer>
@@ -521,9 +537,16 @@ export function MemoryChannelsTab({ guildId }: MemoryChannelsTabProps) {
 					if (!open) setDeleteTarget(null);
 				}}
 				title="Delete Memory Channel"
-				description={`This will permanently delete "${deleteTarget?.channelName}" with ${
-					deleteTarget?.itemCount ?? 0
-				} items and all tags. Are you sure?`}
+				description={
+					isFetching
+						? "Counting its items..."
+						: `This will permanently delete "${deleteTarget?.channelName}" with ${
+								counts?.itemCount !== undefined && counts.tagCount !== undefined
+									? `its ${plural(counts.itemCount, "item")} and ${plural(counts.tagCount, "tag")}`
+									: "all its items and tags"
+							}. Are you sure?`
+				}
+				confirmDisabled={isFetching}
 				confirmLabel="Delete Channel"
 				variant="destructive"
 				isLoading={deleteConfig.isPending}

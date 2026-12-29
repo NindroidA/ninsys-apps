@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { keepUnsaved } from "../src/lib/utils";
+import { keepUnsaved, withArchiveForum } from "../src/lib/utils";
 
 describe("keepUnsaved", () => {
 	const saved = { name: "Ping roles", channelId: "10", tags: ["a"] };
@@ -18,5 +18,27 @@ describe("keepUnsaved", () => {
 	test("a cleared field counts as an edit", () => {
 		const form = { ...saved, name: "" };
 		expect(keepUnsaved(form, saved, { ...saved }).name).toBe("");
+	});
+});
+
+describe("withArchiveForum", () => {
+	const config = { channelId: "10" };
+
+	test("adds the archive forum from the bot's separate row", () => {
+		expect(withArchiveForum({ config, archivedConfig: { channelId: "30" } })).toEqual({
+			channelId: "10",
+			archiveForumId: "30",
+		});
+	});
+
+	test("no row and an empty ID both mean no forum", () => {
+		expect(withArchiveForum({ config, archivedConfig: null })?.archiveForumId).toBeNull();
+		expect(
+			withArchiveForum({ config, archivedConfig: { channelId: "" } })?.archiveForumId,
+		).toBeNull();
+	});
+
+	test("stays null when the system isn't set up", () => {
+		expect(withArchiveForum({ config: null, archivedConfig: null })).toBeNull();
 	});
 });

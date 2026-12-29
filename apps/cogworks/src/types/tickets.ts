@@ -16,7 +16,7 @@ export interface TicketConfig {
 	pingStaffOnBanAppeal: boolean;
 	// v3.0 workflow
 	enableWorkflow?: boolean;
-	workflowStatuses?: WorkflowStatus[];
+	workflowStatuses?: WorkflowStatus[] | null;
 	autoCloseEnabled?: boolean;
 	autoCloseDays?: number;
 	autoCloseWarningHours?: number;

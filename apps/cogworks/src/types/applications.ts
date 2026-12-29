@@ -2,7 +2,6 @@ import type { CustomField } from "./tickets";
 
 export interface ApplicationConfig {
 	guildId: string;
-	enabled: boolean;
 	channelId: string | null;
 	categoryId: string | null;
 	archiveForumId: string | null;

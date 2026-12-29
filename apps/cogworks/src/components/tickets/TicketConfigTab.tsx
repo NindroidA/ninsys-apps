@@ -6,8 +6,6 @@ import { SkeletonConfigTab } from "@/components/ui/LoadingSkeleton";
 import { useSavedForm } from "@/hooks/useSavedForm";
 import { useTicketConfig, useUpdateTicketConfig } from "@/hooks/useTickets";
 import type { TicketConfig } from "@/types/tickets";
-import { Card } from "@ninsys/ui/components";
-import { Timer } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
 interface TicketConfigTabProps {
@@ -41,6 +39,17 @@ const toForm = (config: TicketConfig): ConfigFormState => ({
 	pingStaffOn18Verify: config.pingStaffOn18Verify,
 	pingStaffOnBanAppeal: config.pingStaffOnBanAppeal,
 });
+
+/** What the switch does, readable before it's on. */
+function autoCloseDescription(config: TicketConfig) {
+	const id = config.autoCloseStatus ?? "resolved";
+	const status = config.workflowStatuses?.find((s) => s.id === id)?.label ?? id;
+	const days = config.autoCloseDays ?? 7;
+	const hours = config.autoCloseWarningHours ?? 24;
+	return `Closes a ticket in the "${status}" status after ${days} ${
+		days === 1 ? "day" : "days"
+	} without activity, with a warning ${hours} ${hours === 1 ? "hour" : "hours"} before`;
+}
 
 export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 	const { data: config, isLoading } = useTicketConfig(guildId);
@@ -87,16 +96,21 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 					clearable
 					disabled={updateConfig.isPending}
 				/>
-				<ChannelPicker
-					guildId={guildId}
-					value={form.archiveForumId}
-					onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
-					filter="forum"
-					label="Archive Forum"
-					placeholder="Select archive forum"
-					clearable
-					disabled={updateConfig.isPending}
-				/>
+				<div>
+					<ChannelPicker
+						guildId={guildId}
+						value={form.archiveForumId}
+						onChange={(archiveForumId) => setForm((prev) => ({ ...prev, archiveForumId }))}
+						filter="forum"
+						label="Archive Forum"
+						placeholder="Select archive forum"
+						clearable
+						disabled={updateConfig.isPending}
+					/>
+					<p className="text-xs text-muted-foreground mt-1.5">
+						Closed tickets are saved here. Tickets can't be closed without it.
+					</p>
+				</div>
 			</ConfigSection>
 
 			<ConfigSection
@@ -179,25 +193,9 @@ export function TicketConfigTab({ guildId }: TicketConfigTabProps) {
 										updateConfig.mutate({ autoCloseEnabled });
 									}}
 									label="Auto-Close"
-									description="Automatically close inactive tickets"
+									description={autoCloseDescription(config)}
 									disabled={updateConfig.isPending}
 								/>
-
-								{config.autoCloseEnabled && (
-									<Card className="p-3 flex items-start gap-2">
-										<Timer className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-										<div className="text-sm">
-											<span className="font-medium">Auto-close:</span>{" "}
-											<span className="text-muted-foreground">
-												{config.autoCloseDays ?? 7} day
-												{(config.autoCloseDays ?? 7) !== 1 ? "s" : ""} inactivity
-												{config.autoCloseStatus && ` in "${config.autoCloseStatus}" status`}
-												{config.autoCloseWarningHours &&
-													` (${config.autoCloseWarningHours}h warning)`}
-											</span>
-										</div>
-									</Card>
-								)}
 							</div>
 						</div>
 					)}

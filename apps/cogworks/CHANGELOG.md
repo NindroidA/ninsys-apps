@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.10] - 2026-12-29
+
+Needs ninsys-api 2.20.15.
+
+### Fixed
+
+- **Tickets → Workflow and Auto-Close** are saved now. The page said so before, but the API dropped them. The Auto-Close switch says what it will do before you turn it on: once it's on, the bot really closes tickets.
+- **Tickets and Applications → Archive Forum** shows the forum that's in use and saves a new one. It was always empty, and a choice wasn't stored.
+- **Memory → Delete Channel** says how many items and tags will be deleted, counted at that moment. It always said "0 items". The numbers on the channel cards are filled in too.
+
+### Removed
+
+- **Application Workflow → Application System** switch. The bot has no such setting, so it never did anything.
+- **Reaction Roles → Target Channel** in an existing menu. The bot can't move a menu, so the choice was dropped. The page now shows the menu's channel, and Rebuild says what it really does.
+
 ## [1.4.9] - 2026-12-29
 
 ### Fixed
