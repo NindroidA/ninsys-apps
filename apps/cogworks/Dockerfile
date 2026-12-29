@@ -45,6 +45,10 @@ COPY --from=builder /app/apps/cogworks/dist /usr/share/nginx/html
 # Copy nginx configuration
 COPY apps/cogworks/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Tell the deploy workflow which commit is live (served as /version.json)
+ARG COMMIT_SHA=unknown
+RUN printf '{"commit":"%s"}\n' "$COMMIT_SHA" > /usr/share/nginx/html/version.json
+
 # Run as non-root user
 RUN chown -R nginx:nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx && \

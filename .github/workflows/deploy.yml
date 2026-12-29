@@ -3,9 +3,23 @@
 # Deploy to Homelab
 # ============================================
 #
-# Triggers on push to production branch
-# Detects which apps changed, builds only those,
-# and deploys only the affected containers
+# Runs after CI passes on main, or by hand
+#
+# 1. Compares each app with the commit that is live
+#    (the site's /version.json) and builds it only if
+#    something in it changed
+# 2. Opens the new build's pages in a browser and
+#    publishes the image only if they render
+# 3. Deploys the affected containers, then opens both
+#    live sites the same way
+#
+# There is no automatic rollback. If step 3 fails, revert
+# the PR. To get the old version back sooner, also re-run
+# all jobs of the last good run of this workflow (GitHub
+# allows that for 30 days).
+#
+# Run it by hand with "force_all" after changing a
+# repository variable, or to pick up newer base images.
 #
 # Required Secrets:
 #   - SERVER_HOST
@@ -36,6 +50,10 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   GH_ACTOR: ${{ github.actor }}
+  COGWORKS_URL: https://cogworks.nindroidsystems.com
+  COGWORKS_PAGES: / /docs/privacy
+  PLUGINATOR_URL: https://pluginator.nindroidsystems.com
+  PLUGINATOR_PAGES: / /docs/cli
 
 jobs:
   # ============================================
@@ -46,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     steps:
       - run: echo "CI passed or manual trigger — proceeding with deploy"
 
@@ -58,21 +76,16 @@ jobs:
     needs: [gate]
     runs-on: ubuntu-latest
     outputs:
-      cogworks: ${{ steps.filter.outputs.cogworks }}
-      pluginator: ${{ steps.filter.outputs.pluginator }}
+      cogworks: ${{ steps.compare.outputs.cogworks }}
+      pluginator: ${{ steps.compare.outputs.pluginator }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            cogworks:
-              - 'apps/cogworks/**'
-              - 'packages/ui/**'
-            pluginator:
-              - 'apps/pluginator/**'
-              - 'packages/ui/**'
+      - name: Compare with what is live
+        id: compare
+        run: |
+          echo "cogworks=$(scripts/deploy/needs-build.sh cogworks "$COGWORKS_URL")" >> "$GITHUB_OUTPUT"
+          echo "pluginator=$(scripts/deploy/needs-build.sh pluginator "$PLUGINATOR_URL")" >> "$GITHUB_OUTPUT"
 
   # ============================================
   # Build Cogworks
@@ -80,7 +93,7 @@ jobs:
   build-cogworks:
     name: Build Cogworks
     needs: [changes]
-    if: needs.changes.outputs.cogworks == 'true' || github.event.inputs.force_all == 'true'
+    if: needs.changes.outputs.cogworks != 'false' || github.event.inputs.force_all == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -111,18 +124,32 @@ jobs:
             type=sha,prefix=
             type=raw,value=latest
 
-      - name: Build and push
+      - name: Build
+        id: build
         uses: docker/build-push-action@v5
         env:
           BOT_CLIENT_ID: ${{ vars.VITE_BOT_CLIENT_ID }}
         with:
           context: .
           file: apps/cogworks/Dockerfile
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VITE_BOT_CLIENT_ID=${{ vars.VITE_BOT_CLIENT_ID }}
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$COGWORKS_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: xargs -n 1 docker push <<< "$TAGS"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
 
   # ============================================
   # Build Pluginator
@@ -130,7 +157,7 @@ jobs:
   build-pluginator:
     name: Build Pluginator
     needs: [changes]
-    if: needs.changes.outputs.pluginator == 'true' || github.event.inputs.force_all == 'true'
+    if: needs.changes.outputs.pluginator != 'false' || github.event.inputs.force_all == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -161,14 +188,29 @@ jobs:
             type=sha,prefix=
             type=raw,value=latest
 
-      - name: Build and push
+      - name: Build
+        id: build
         uses: docker/build-push-action@v5
         with:
           context: .
           file: apps/pluginator/Dockerfile
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            COMMIT_SHA=${{ github.sha }}
+
+      - name: Check that the pages render
+        run: |
+          docker run --detach --publish 127.0.0.1:8080:80 "$IMAGE"
+          scripts/deploy/check-site.sh http://127.0.0.1:8080 "$GITHUB_SHA" "$PLUGINATOR_PAGES"
+        env:
+          IMAGE: ${{ steps.build.outputs.imageid }}
+
+      - name: Push the image
+        run: xargs -n 1 docker push <<< "$TAGS"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
 
   # ============================================
   # Deploy to Homelab
@@ -230,3 +272,26 @@ jobs:
 
             docker image prune -f
             echo "Deployment complete!"
+
+  # ============================================
+  # Check the live sites, also when nothing was deployed,
+  # so a site that is still broken keeps the run red
+  # ============================================
+  verify:
+    name: Check Live Sites
+    needs: [changes, build-cogworks, build-pluginator, deploy]
+    if: always() && needs.changes.result == 'success' && needs.deploy.result != 'failure'
+    runs-on: ubuntu-latest
+    env:
+      # The commit to expect, or empty for a site this run didn't deploy
+      COGWORKS_COMMIT: ${{ needs.deploy.result == 'success' && needs.build-cogworks.result == 'success' && github.sha || '' }}
+      PLUGINATOR_COMMIT: ${{ needs.deploy.result == 'success' && needs.build-pluginator.result == 'success' && github.sha || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cogworks
+        run: scripts/deploy/check-site.sh "$COGWORKS_URL" "$COGWORKS_COMMIT" "$COGWORKS_PAGES"
+
+      - name: Check Pluginator
+        if: always()
+        run: scripts/deploy/check-site.sh "$PLUGINATOR_URL" "$PLUGINATOR_COMMIT" "$PLUGINATOR_PAGES"
