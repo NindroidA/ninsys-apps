@@ -197,7 +197,13 @@ export function AdminAnalyticsPage() {
 													fontSize: "12px",
 												}}
 											/>
-											<Bar dataKey="count" radius={[0, 6, 6, 0]} name="Uses">
+											<Bar
+												dataKey="count"
+												// The tooltip text takes this colour, not the cells'
+												fill="oklch(0.65 0.16 220)"
+												radius={[0, 6, 6, 0]}
+												name="Uses"
+											>
 												{analytics.commandUsage.slice(0, 8).map((_, i) => (
 													<Cell key={`cmd-${i}`} fill={`oklch(0.65 0.16 ${220 + i * 15})`} />
 												))}
