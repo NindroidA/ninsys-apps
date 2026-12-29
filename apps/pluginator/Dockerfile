@@ -41,6 +41,10 @@ COPY --from=builder /app/apps/pluginator/dist /usr/share/nginx/html
 # Copy nginx configuration
 COPY apps/pluginator/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Tell the deploy workflow which commit is live (served as /version.json)
+ARG COMMIT_SHA=unknown
+RUN printf '{"commit":"%s"}\n' "$COMMIT_SHA" > /usr/share/nginx/html/version.json
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
