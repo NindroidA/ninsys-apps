@@ -101,8 +101,8 @@ export function ConfigPage() {
 	const { guildId } = useCurrentGuild();
 	const { data: config, isLoading } = useConfig(guildId);
 	const { data: overview } = useOverview(guildId);
-	const { data: bait } = useBaitChannelConfig(guildId);
-	const { data: rules } = useRulesConfig(guildId);
+	const { refetch: loadBait } = useBaitChannelConfig(guildId);
+	const { refetch: loadRules } = useRulesConfig(guildId);
 	const updateConfig = useUpdateConfig(guildId);
 	const updateBaitConfig = useUpdateBaitChannelConfig(guildId);
 	const updateRulesConfig = useUpdateRulesConfig(guildId);
@@ -113,9 +113,12 @@ export function ConfigPage() {
 
 	const handleResetAll = useCallback(async () => {
 		setIsResetting(true);
+		// Load both now: they may have been changed or removed since this page opened,
+		// and the API needs the rules channel and role with every change.
+		const [bait, rules] = await Promise.all([loadBait(), loadRules()]);
 		const resets: Promise<unknown>[] = [];
 		// null: not set up in this server, so there's nothing to reset
-		if (bait !== null) {
+		if (bait.isError || bait.data !== null) {
 			// The bot can't store an empty message; "reset" means its default text.
 			resets.push(
 				updateBaitConfig.mutateAsync({
@@ -124,21 +127,21 @@ export function ConfigPage() {
 				}),
 			);
 		}
-		if (!rules) {
+		const rulesLoaded = !rules.isError && !!rules.data;
+		if (!rulesLoaded) {
 			toast.error("The rules text wasn't reset, because its settings didn't load");
-		} else if (rules.channelId && rules.roleId) {
-			// The API needs the channel and the role with every change
-			const { channelId, roleId } = rules;
+		} else if (rules.data?.channelId && rules.data.roleId) {
+			const { channelId, roleId } = rules.data;
 			resets.push(updateRulesConfig.mutateAsync({ channelId, roleId, customMessage: null }));
 		}
 		// A failed reset shows its own error
 		const results = await Promise.allSettled(resets);
-		if (rules && results.every((r) => r.status === "fulfilled")) {
+		if (rulesLoaded && results.every((r) => r.status === "fulfilled")) {
 			toast.success("All custom messages reset to defaults");
 		}
 		setIsResetting(false);
 		setShowResetAll(false);
-	}, [updateBaitConfig, updateRulesConfig, bait, rules]);
+	}, [updateBaitConfig, updateRulesConfig, loadBait, loadRules]);
 
 	const loaded = useMemo<ConfigFormState | null>(
 		() =>

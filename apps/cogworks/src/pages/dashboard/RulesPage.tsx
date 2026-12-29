@@ -27,10 +27,11 @@ export function RulesPage() {
 		() =>
 			config
 				? {
-						channelId: config.channelId,
-						roleId: config.roleId,
+						// Missing while no rules are set up
+						channelId: config.channelId ?? null,
+						roleId: config.roleId ?? null,
 						emoji: config.emoji,
-						customMessage: config.customMessage,
+						customMessage: config.customMessage ?? null,
 					}
 				: null,
 		[config],

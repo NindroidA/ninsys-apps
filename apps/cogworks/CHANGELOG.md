@@ -5,7 +5,7 @@
 ### Fixed
 
 - **Rules → Custom Rules Text** is saved now, and the box shows the text that's stored. It was sent under a name the API doesn't know, so the API ignored it while the page said "Rules config updated". Text typed here before was never stored and has to be entered again.
-- **Bot Config → Reset All** also resets the rules text, and says it worked only when it did.
+- **Bot Config → Reset All** also resets the rules text, and says it worked only when it did. It loads the current rules first, so it can't bring back an old channel or role.
 - **Unsaved changes stay** when another action on the same page saves something. They were thrown away without a warning when you:
   - added, edited, moved or removed an option of a reaction role menu
   - switched Workflow or Auto-Close in Tickets
